@@ -98,7 +98,7 @@ require_once __DIR__ . '/includes/header.php';
     <!-- Formulario para cargar y procesar documentos (Solo Docente) -->
     <section class="card" style="margin-bottom: 30px;">
       <h3>+ Cargar y Procesar Nuevo Material de Estudio</h3>
-      <p class="alerta" style="font-size: 0.9rem; margin-bottom: 15px;"><strong>Prototipo (Hito 1):</strong> la extracción automática del texto de archivos PDF y DOCX todavía no está implementada. Por ahora el contenido se pega manualmente y cada párrafo se guarda como un fragmento numerado.</p>
+      <p class="nota-info"><strong>ℹ Nota del prototipo (Hito 1):</strong> la extracción automática del texto de archivos PDF y DOCX todavía no está implementada. Por ahora el contenido se pega manualmente y cada párrafo se guarda como un fragmento numerado.</p>
       
       <form action="materiales.php" method="POST" class="form" enctype="multipart/form-data">
         <div class="grid" style="margin-bottom: 0;">
