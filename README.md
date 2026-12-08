@@ -16,8 +16,19 @@ Plataforma web de apoyo académico donde los estudiantes hacen preguntas sobre s
 |---|---|---|---|---|
 | Docente | Mirko Manrique Ronceros | docente@uns.edu.pe | docente123 | Aplicaciones Distribuidas I |
 | Docente | Rosa Paredes Vega | docente2@uns.edu.pe | docente123 | Base de Datos II, Ingeniería de Software |
+| Docente | Fernando Salinas Huamán | docente3@uns.edu.pe | docente123 | Comunicación de Datos |
+| Docente | Patricia Vásquez León | docente4@uns.edu.pe | docente123 | Sistemas de Información II |
+| Docente | Martín Ruiz Castañeda | docente5@uns.edu.pe | docente123 | Arquitectura de Software |
 | Estudiante | Ana Torres Salazar | estudiante@uns.edu.pe | estudiante123 | Aplicaciones Distribuidas I, Base de Datos II |
 | Estudiante | Luis Castillo Reyes | estudiante2@uns.edu.pe | estudiante123 | Ingeniería de Software |
+| Estudiante | María Fernanda Quispe Rojas | estudiante3@uns.edu.pe | estudiante123 | Aplicaciones Distribuidas I, Base de Datos II, Sistemas de Información II |
+| Estudiante | José Antonio Gutiérrez Silva | estudiante4@uns.edu.pe | estudiante123 | Aplicaciones Distribuidas I, Ingeniería de Software, Sistemas de Información II |
+| Estudiante | Lucía Rodríguez Chávez | estudiante5@uns.edu.pe | estudiante123 | Aplicaciones Distribuidas I, Base de Datos II, Arquitectura de Software |
+| Estudiante | Diego Alonso Flores Medina | estudiante6@uns.edu.pe | estudiante123 | Aplicaciones Distribuidas I, Ingeniería de Software, Arquitectura de Software |
+| Estudiante | Valeria Sánchez Cruz | estudiante7@uns.edu.pe | estudiante123 | Aplicaciones Distribuidas I, Comunicación de Datos, Arquitectura de Software |
+| Estudiante | Kevin Ramírez Espinoza | estudiante8@uns.edu.pe | estudiante123 | Aplicaciones Distribuidas I, Comunicación de Datos, Arquitectura de Software |
+| Estudiante | Camila Herrera Polo | estudiante9@uns.edu.pe | estudiante123 | Base de Datos II, Comunicación de Datos, Arquitectura de Software |
+| Estudiante | Bruno Vargas Delgado | estudiante10@uns.edu.pe | estudiante123 | Base de Datos II, Ingeniería de Software, Sistemas de Información II |
 
 *(Son cuentas de demostración. Salvo la del docente del curso, los nombres son ficticios.)*
 

@@ -166,24 +166,71 @@ CREATE TABLE pregunta_opciones (
 -- =====================================================================
 -- DATOS DE PRUEBA (sintéticos, no corresponden a personas reales)
 -- Contraseñas: docentes -> docente123 | estudiantes -> estudiante123
+-- Salvo el docente del curso (Mirko Manrique Ronceros), los nombres son ficticios.
 -- =====================================================================
 
 INSERT INTO usuarios (id, nombre, correo, clave, rol) VALUES
 (1, 'Mirko Manrique Ronceros', 'docente@uns.edu.pe', '$2y$10$ky5FymM/XVOrAa2IymMWyu2Y6rYebRve3.HRKTkIntDyH.UHYRLZW', 'docente'),
 (2, 'Ana Torres Salazar', 'estudiante@uns.edu.pe',  '$2y$10$D7lcU2z9YhDIIuDP1IL66.18xS8irEaCeIUO0vQSmQLDzDjtgCryy', 'estudiante'),
 (3, 'Rosa Paredes Vega',  'docente2@uns.edu.pe',    '$2y$10$ky5FymM/XVOrAa2IymMWyu2Y6rYebRve3.HRKTkIntDyH.UHYRLZW', 'docente'),
-(4, 'Luis Castillo Reyes','estudiante2@uns.edu.pe', '$2y$10$D7lcU2z9YhDIIuDP1IL66.18xS8irEaCeIUO0vQSmQLDzDjtgCryy', 'estudiante');
+(4, 'Luis Castillo Reyes','estudiante2@uns.edu.pe', '$2y$10$D7lcU2z9YhDIIuDP1IL66.18xS8irEaCeIUO0vQSmQLDzDjtgCryy', 'estudiante'),
+-- Docentes adicionales
+(5,  'Fernando Salinas Huamán',    'docente3@uns.edu.pe',     '$2y$10$ky5FymM/XVOrAa2IymMWyu2Y6rYebRve3.HRKTkIntDyH.UHYRLZW', 'docente'),
+(6,  'Patricia Vásquez León',      'docente4@uns.edu.pe',     '$2y$10$ky5FymM/XVOrAa2IymMWyu2Y6rYebRve3.HRKTkIntDyH.UHYRLZW', 'docente'),
+(7,  'Martín Ruiz Castañeda',      'docente5@uns.edu.pe',     '$2y$10$ky5FymM/XVOrAa2IymMWyu2Y6rYebRve3.HRKTkIntDyH.UHYRLZW', 'docente'),
+-- Estudiantes adicionales
+(8,  'María Fernanda Quispe Rojas', 'estudiante3@uns.edu.pe',  '$2y$10$D7lcU2z9YhDIIuDP1IL66.18xS8irEaCeIUO0vQSmQLDzDjtgCryy', 'estudiante'),
+(9,  'José Antonio Gutiérrez Silva','estudiante4@uns.edu.pe',  '$2y$10$D7lcU2z9YhDIIuDP1IL66.18xS8irEaCeIUO0vQSmQLDzDjtgCryy', 'estudiante'),
+(10, 'Lucía Rodríguez Chávez',      'estudiante5@uns.edu.pe',  '$2y$10$D7lcU2z9YhDIIuDP1IL66.18xS8irEaCeIUO0vQSmQLDzDjtgCryy', 'estudiante'),
+(11, 'Diego Alonso Flores Medina',  'estudiante6@uns.edu.pe',  '$2y$10$D7lcU2z9YhDIIuDP1IL66.18xS8irEaCeIUO0vQSmQLDzDjtgCryy', 'estudiante'),
+(12, 'Valeria Sánchez Cruz',        'estudiante7@uns.edu.pe',  '$2y$10$D7lcU2z9YhDIIuDP1IL66.18xS8irEaCeIUO0vQSmQLDzDjtgCryy', 'estudiante'),
+(13, 'Kevin Ramírez Espinoza',      'estudiante8@uns.edu.pe',  '$2y$10$D7lcU2z9YhDIIuDP1IL66.18xS8irEaCeIUO0vQSmQLDzDjtgCryy', 'estudiante'),
+(14, 'Camila Herrera Polo',         'estudiante9@uns.edu.pe',  '$2y$10$D7lcU2z9YhDIIuDP1IL66.18xS8irEaCeIUO0vQSmQLDzDjtgCryy', 'estudiante'),
+(15, 'Bruno Vargas Delgado',        'estudiante10@uns.edu.pe', '$2y$10$D7lcU2z9YhDIIuDP1IL66.18xS8irEaCeIUO0vQSmQLDzDjtgCryy', 'estudiante');
 
 INSERT INTO cursos (id, docente_id, codigo, nombre, ciclo, descripcion) VALUES
 (1, 1, '101234', 'Aplicaciones Distribuidas I', 6, 'Arquitecturas cliente-servidor, sistemas distribuidos, patrón MVC, API REST y servicios web.'),
 (2, 3, '101235', 'Base de Datos II', 6, 'Optimización de consultas SQL, modelado relacional, normalización, transacciones ACID y NoSQL.'),
-(3, 3, '101236', 'Ingeniería de Software', 6, 'Metodologías ágiles Scrum, requerimientos de software, pruebas unitarias y calidad.');
+(3, 3, '101236', 'Ingeniería de Software', 6, 'Metodologías ágiles Scrum, requerimientos de software, pruebas unitarias y calidad.'),
+(4, 5, '101237', 'Comunicación de Datos', 6, 'Modelo OSI y TCP/IP, medios de transmisión, codificación, modulación y diseño de redes.'),
+(5, 6, '101238', 'Sistemas de Información II', 6, 'Metodologías RUP y XP, análisis y diseño de sistemas de información.'),
+(6, 7, '101239', 'Arquitectura de Software', 6, 'Estilos y patrones arquitectónicos, arquitectura en capas, microservicios y atributos de calidad.');
 
--- Ana Torres: cursos 1 y 2 | Luis Castillo: solo curso 3
+-- Ana Torres: cursos 1 y 2 | Luis Castillo: solo curso 3 | demás estudiantes en varios cursos
 INSERT INTO estudiante_curso (estudiante_id, curso_id, intentos, ultima_nota, mejor_nota, ultimo_intento_en) VALUES
 (2, 1, 2, 13.3, 13.3, '2026-11-20 10:15:00'),
 (2, 2, 0, NULL, NULL, NULL),
-(4, 3, 0, NULL, NULL, NULL);
+(4, 3, 0, NULL, NULL, NULL),
+-- Aplicaciones Distribuidas I
+(8, 1, 1, 20.0, 20.0, '2026-11-21 09:40:00'),
+(9, 1, 3, 13.3, 13.3, '2026-11-22 18:05:00'),
+(10, 1, 1, 6.7, 6.7, '2026-11-23 11:30:00'),
+(11, 1, 0, NULL, NULL, NULL),
+(12, 1, 0, NULL, NULL, NULL),
+(13, 1, 0, NULL, NULL, NULL),
+-- Base de Datos II
+(8, 2, 0, NULL, NULL, NULL),
+(10, 2, 0, NULL, NULL, NULL),
+(14, 2, 0, NULL, NULL, NULL),
+(15, 2, 0, NULL, NULL, NULL),
+-- Ingeniería de Software
+(9, 3, 0, NULL, NULL, NULL),
+(11, 3, 0, NULL, NULL, NULL),
+(15, 3, 0, NULL, NULL, NULL),
+-- Comunicación de Datos
+(12, 4, 0, NULL, NULL, NULL),
+(13, 4, 0, NULL, NULL, NULL),
+(14, 4, 0, NULL, NULL, NULL),
+-- Sistemas de Información II
+(8, 5, 0, NULL, NULL, NULL),
+(9, 5, 0, NULL, NULL, NULL),
+(15, 5, 0, NULL, NULL, NULL),
+-- Arquitectura de Software
+(10, 6, 0, NULL, NULL, NULL),
+(11, 6, 0, NULL, NULL, NULL),
+(12, 6, 0, NULL, NULL, NULL),
+(13, 6, 0, NULL, NULL, NULL),
+(14, 6, 0, NULL, NULL, NULL);
 
 -- Los archivos físicos de estos materiales de ejemplo no se incluyen en uploads/
 INSERT INTO materiales (id, curso_id, titulo, unidad, tipo, archivo) VALUES
@@ -245,4 +292,4 @@ INSERT INTO pregunta_opciones (pregunta_id, texto, es_correcta, orden) VALUES
 -- UNION ALL SELECT 'valoraciones', COUNT(*) FROM valoraciones
 -- UNION ALL SELECT 'preguntas_banco', COUNT(*) FROM preguntas_banco
 -- UNION ALL SELECT 'pregunta_opciones', COUNT(*) FROM pregunta_opciones;
--- Esperado: 4, 3, 3, 3, 5, 3, 2, 3, 3, 12
+-- Esperado: 15, 6, 27, 3, 5, 3, 2, 3, 3, 12
