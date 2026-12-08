@@ -169,14 +169,14 @@ CREATE TABLE pregunta_opciones (
 -- =====================================================================
 
 INSERT INTO usuarios (id, nombre, correo, clave, rol) VALUES
-(1, 'Carlos Mendoza Ríos','docente@uns.edu.pe',     '$2y$10$ky5FymM/XVOrAa2IymMWyu2Y6rYebRve3.HRKTkIntDyH.UHYRLZW', 'docente'),
+(1, 'Mirko Manrique Ronceros', 'docente@uns.edu.pe', '$2y$10$ky5FymM/XVOrAa2IymMWyu2Y6rYebRve3.HRKTkIntDyH.UHYRLZW', 'docente'),
 (2, 'Ana Torres Salazar', 'estudiante@uns.edu.pe',  '$2y$10$D7lcU2z9YhDIIuDP1IL66.18xS8irEaCeIUO0vQSmQLDzDjtgCryy', 'estudiante'),
 (3, 'Rosa Paredes Vega',  'docente2@uns.edu.pe',    '$2y$10$ky5FymM/XVOrAa2IymMWyu2Y6rYebRve3.HRKTkIntDyH.UHYRLZW', 'docente'),
 (4, 'Luis Castillo Reyes','estudiante2@uns.edu.pe', '$2y$10$D7lcU2z9YhDIIuDP1IL66.18xS8irEaCeIUO0vQSmQLDzDjtgCryy', 'estudiante');
 
 INSERT INTO cursos (id, docente_id, codigo, nombre, ciclo, descripcion) VALUES
 (1, 1, '101234', 'Aplicaciones Distribuidas I', 6, 'Arquitecturas cliente-servidor, sistemas distribuidos, patrón MVC, API REST y servicios web.'),
-(2, 1, '101235', 'Base de Datos II', 6, 'Optimización de consultas SQL, modelado relacional, normalización, transacciones ACID y NoSQL.'),
+(2, 3, '101235', 'Base de Datos II', 6, 'Optimización de consultas SQL, modelado relacional, normalización, transacciones ACID y NoSQL.'),
 (3, 3, '101236', 'Ingeniería de Software', 6, 'Metodologías ágiles Scrum, requerimientos de software, pruebas unitarias y calidad.');
 
 -- Ana Torres: cursos 1 y 2 | Luis Castillo: solo curso 3
