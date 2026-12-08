@@ -2,7 +2,7 @@
 require_once __DIR__ . '/backend/auth.php';
 require_once __DIR__ . '/backend/datos.php';
 
-protegerPagina();
+protegerPagina(['docente', 'estudiante']);
 
 const UNIDADES = ['Unidad 1', 'Unidad 2', 'Unidad 3'];
 const TIPOS_MATERIAL = [

@@ -7,7 +7,7 @@
 require_once __DIR__ . '/backend/auth.php';
 require_once __DIR__ . '/backend/datos.php';
 
-protegerPagina();
+protegerPagina(['docente', 'estudiante']);
 
 $usuario  = obtenerUsuarioActual();
 $material = obtenerMaterialPorId((int)($_GET['id'] ?? 0));

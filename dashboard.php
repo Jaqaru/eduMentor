@@ -7,6 +7,7 @@ protegerPagina();
 
 $usuario = obtenerUsuarioActual();
 $cursos = obtenerCursosDeUsuario($usuario);
+$resumenUsuarios = esAdmin() ? contarUsuariosPorRol() : null;
 $stats = obtenerEstadisticas(esDocente() ? idsCursos($cursos) : []);
 
 $tituloPagina = "Mi panel";
@@ -16,7 +17,7 @@ require_once __DIR__ . '/includes/header.php';
   <div class="acciones-top">
     <div>
       <h2>Hola, <?php echo htmlspecialchars($usuario['nombre']); ?></h2>
-      <p class="intro">Rol en la plataforma: <strong class="badge <?php echo ($usuario['rol'] === 'docente') ? 'badge-azul' : 'badge-verde'; ?>"><?php echo strtoupper(htmlspecialchars($usuario['rol'])); ?></strong></p>
+      <p class="intro">Rol en la plataforma: <strong class="badge <?php echo ($usuario['rol'] === 'estudiante') ? 'badge-verde' : 'badge-azul'; ?>"><?php echo strtoupper(htmlspecialchars($usuario['rol'])); ?></strong></p>
     </div>
     <div>
       <span style="font-size: 0.9rem; color: #555;">Semestre Académico 2026-I</span>
@@ -100,6 +101,35 @@ require_once __DIR__ . '/includes/header.php';
         <p>Monitorea el índice de utilidad de las respuestas, temas más frecuentes y reportes de calidad documental.</p>
         <div style="margin-top: 15px;">
           <a class="btn btn-sm" href="estadisticas.php">Ver métricas y reportes</a>
+        </div>
+      </article>
+    </div>
+
+  <?php elseif ($usuario['rol'] === 'admin'): ?>
+    <!-- ==========================================
+         PANEL DEL ADMINISTRADOR
+         ========================================== -->
+    <div class="stats-grid">
+      <div class="stat-card azul">
+        <div class="stat-num"><?php echo $resumenUsuarios['docente']; ?></div>
+        <div class="stat-label">Docentes</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num"><?php echo $resumenUsuarios['estudiante']; ?></div>
+        <div class="stat-label">Estudiantes</div>
+      </div>
+      <div class="stat-card amarillo">
+        <div class="stat-num"><?php echo $resumenUsuarios['inactivos']; ?></div>
+        <div class="stat-label">Cuentas desactivadas</div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <article class="card">
+        <h3>Gestión de Usuarios</h3>
+        <p>Crea cuentas de docentes y estudiantes, actualiza sus datos, restablece contraseñas y activa o desactiva su acceso.</p>
+        <div style="margin-top: 15px;">
+          <a class="btn btn-sm" href="usuarios.php">Gestionar usuarios</a>
         </div>
       </article>
     </div>

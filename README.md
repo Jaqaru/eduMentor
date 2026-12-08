@@ -14,6 +14,7 @@ Plataforma web de apoyo académico donde los estudiantes hacen preguntas sobre s
 
 | Rol | Nombre | Correo | Contraseña | Cursos |
 |---|---|---|---|---|
+| Administrador | Administrador EduMentor | admin@uns.edu.pe | admin123 | — |
 | Docente | Mirko Manrique Ronceros | docente@uns.edu.pe | docente123 | Aplicaciones Distribuidas I |
 | Docente | Rosa Paredes Vega | docente2@uns.edu.pe | docente123 | Base de Datos II, Ingeniería de Software |
 | Docente | Fernando Salinas Huamán | docente3@uns.edu.pe | docente123 | Comunicación de Datos |
@@ -41,6 +42,9 @@ Plataforma web de apoyo académico donde los estudiantes hacen preguntas sobre s
 * Victor Rodolfo Tufinio Moreno
 
 ## Funcionalidades
+
+### Módulo Administrador
+* **Usuarios:** Creación de cuentas de docentes y estudiantes, edición de nombre y correo, restablecimiento de contraseña y activación o desactivación de cuentas (no se eliminan, para conservar su historial). El administrador no accede a cursos ni al asistente.
 
 ### Módulo Docente
 * **Cursos:** Registro, listado, edición y eliminación de las asignaturas que dicta. Un curso sin consultas se elimina por completo; si ya tiene consultas se archiva para conservar su historial.
@@ -98,7 +102,7 @@ Los datos se guardan en MySQL, puedes comprobarlos en phpMyAdmin dentro de la ba
 * **Base de Datos:** MySQL (XAMPP) con 10 tablas relacionadas
 * **Acceso a datos:** PDO con consultas preparadas
 * **Frontend:** HTML5, CSS3 y JavaScript
-* **Sesiones y roles:** control de acceso diferenciado para docente y estudiante
+* **Sesiones y roles:** control de acceso diferenciado para administrador, docente y estudiante
 * **Conexión a la base de datos:** única y reutilizada (patrón Singleton, en `conexion.php`)
 * **Control de versiones:** Git / GitHub
 
