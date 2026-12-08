@@ -12,14 +12,14 @@ Plataforma web de apoyo académico donde los estudiantes hacen preguntas sobre s
 
 ## Cuentas de prueba
 
-| Rol | Correo | Contraseña | Cursos |
-|---|---|---|---|
-| Docente | docente@uns.edu.pe | docente123 | Aplicaciones Distribuidas I, Base de Datos II |
-| Docente | docente2@uns.edu.pe | docente123 | Ingeniería de Software |
-| Estudiante | estudiante@uns.edu.pe | estudiante123 | Aplicaciones Distribuidas I, Base de Datos II |
-| Estudiante | estudiante2@uns.edu.pe | estudiante123 | Ingeniería de Software |
+| Rol | Nombre | Correo | Contraseña | Cursos |
+|---|---|---|---|---|
+| Docente | Carlos Mendoza Ríos | docente@uns.edu.pe | docente123 | Aplicaciones Distribuidas I, Base de Datos II |
+| Docente | Rosa Paredes Vega | docente2@uns.edu.pe | docente123 | Ingeniería de Software |
+| Estudiante | Ana Torres Salazar | estudiante@uns.edu.pe | estudiante123 | Aplicaciones Distribuidas I, Base de Datos II |
+| Estudiante | Luis Castillo Reyes | estudiante2@uns.edu.pe | estudiante123 | Ingeniería de Software |
 
-*(Son cuentas de demostración, no hay datos reales.)*
+*(Son cuentas de demostración con nombres ficticios, no hay datos reales.)*
 
 ## Integrantes
 

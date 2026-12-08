@@ -169,17 +169,17 @@ CREATE TABLE pregunta_opciones (
 -- =====================================================================
 
 INSERT INTO usuarios (id, nombre, correo, clave, rol) VALUES
-(1, 'Docente Demo',       'docente@uns.edu.pe',     '$2y$10$ky5FymM/XVOrAa2IymMWyu2Y6rYebRve3.HRKTkIntDyH.UHYRLZW', 'docente'),
-(2, 'Estudiante Demo',    'estudiante@uns.edu.pe',  '$2y$10$D7lcU2z9YhDIIuDP1IL66.18xS8irEaCeIUO0vQSmQLDzDjtgCryy', 'estudiante'),
-(3, 'Docente Demo 2',     'docente2@uns.edu.pe',    '$2y$10$ky5FymM/XVOrAa2IymMWyu2Y6rYebRve3.HRKTkIntDyH.UHYRLZW', 'docente'),
-(4, 'Estudiante Demo 2',  'estudiante2@uns.edu.pe', '$2y$10$D7lcU2z9YhDIIuDP1IL66.18xS8irEaCeIUO0vQSmQLDzDjtgCryy', 'estudiante');
+(1, 'Carlos Mendoza Ríos','docente@uns.edu.pe',     '$2y$10$ky5FymM/XVOrAa2IymMWyu2Y6rYebRve3.HRKTkIntDyH.UHYRLZW', 'docente'),
+(2, 'Ana Torres Salazar', 'estudiante@uns.edu.pe',  '$2y$10$D7lcU2z9YhDIIuDP1IL66.18xS8irEaCeIUO0vQSmQLDzDjtgCryy', 'estudiante'),
+(3, 'Rosa Paredes Vega',  'docente2@uns.edu.pe',    '$2y$10$ky5FymM/XVOrAa2IymMWyu2Y6rYebRve3.HRKTkIntDyH.UHYRLZW', 'docente'),
+(4, 'Luis Castillo Reyes','estudiante2@uns.edu.pe', '$2y$10$D7lcU2z9YhDIIuDP1IL66.18xS8irEaCeIUO0vQSmQLDzDjtgCryy', 'estudiante');
 
 INSERT INTO cursos (id, docente_id, codigo, nombre, ciclo, descripcion) VALUES
 (1, 1, '101234', 'Aplicaciones Distribuidas I', 6, 'Arquitecturas cliente-servidor, sistemas distribuidos, patrón MVC, API REST y servicios web.'),
 (2, 1, '101235', 'Base de Datos II', 6, 'Optimización de consultas SQL, modelado relacional, normalización, transacciones ACID y NoSQL.'),
 (3, 3, '101236', 'Ingeniería de Software', 6, 'Metodologías ágiles Scrum, requerimientos de software, pruebas unitarias y calidad.');
 
--- Estudiante Demo: cursos 1 y 2 | Estudiante Demo 2: solo curso 3
+-- Ana Torres: cursos 1 y 2 | Luis Castillo: solo curso 3
 INSERT INTO estudiante_curso (estudiante_id, curso_id, intentos, ultima_nota, mejor_nota, ultimo_intento_en) VALUES
 (2, 1, 2, 13.3, 13.3, '2026-11-20 10:15:00'),
 (2, 2, 0, NULL, NULL, NULL),
