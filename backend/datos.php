@@ -27,14 +27,14 @@ const CONFIG_ASISTENTE = [
 
 // ========================= USUARIOS =========================
 function obtenerUsuarioPorId($id) {
-    $st = obtenerConexionBD()->prepare('SELECT id, nombre, correo, rol FROM usuarios WHERE id = ?');
+    $st = obtenerConexionBD()->prepare('SELECT id, nombre, correo, rol, activo FROM usuarios WHERE id = ?');
     $st->execute([(int)$id]);
     return $st->fetch() ?: null;
 }
 
 // Incluye el hash de la clave: usar solo en el login
 function obtenerUsuarioPorCorreo($correo) {
-    $st = obtenerConexionBD()->prepare('SELECT id, nombre, correo, clave, rol FROM usuarios WHERE correo = ? LIMIT 1');
+    $st = obtenerConexionBD()->prepare('SELECT id, nombre, correo, clave, rol, activo FROM usuarios WHERE correo = ? LIMIT 1');
     $st->execute([trim(strtolower($correo))]);
     return $st->fetch() ?: null;
 }
@@ -44,6 +44,45 @@ function actualizarClaveUsuario($id, $hash) {
     return $st->execute([$hash, (int)$id]);
 }
 
+// ---------- Gestión de usuarios (rol administrador) ----------
+
+function existeCorreo($correo, $excluirId = 0) {
+    $st = obtenerConexionBD()->prepare('SELECT 1 FROM usuarios WHERE correo = ? AND id <> ?');
+    $st->execute([trim(strtolower($correo)), (int)$excluirId]);
+    return (bool)$st->fetchColumn();
+}
+
+// Lista de usuarios con la cantidad de cursos que dictan o en los que están asignados
+function obtenerUsuarios($rol = '') {
+    $sql = 'SELECT u.id, u.nombre, u.correo, u.rol, u.activo, u.creado_en,
+                   CASE u.rol
+                     WHEN \'docente\' THEN (SELECT COUNT(*) FROM cursos c WHERE c.docente_id = u.id AND c.eliminado_en IS NULL)
+                     WHEN \'estudiante\' THEN (SELECT COUNT(*) FROM estudiante_curso ec WHERE ec.estudiante_id = u.id)
+                     ELSE 0 END AS num_cursos
+            FROM usuarios u';
+    $params = [];
+    if (in_array($rol, ['docente', 'estudiante', 'admin'], true)) {
+        $sql .= ' WHERE u.rol = ?';
+        $params[] = $rol;
+    }
+    $sql .= ' ORDER BY u.rol, u.nombre';
+    $st = obtenerConexionBD()->prepare($sql);
+    $st->execute($params);
+    return $st->fetchAll();
+}
+
+function contarUsuariosPorRol() {
+    $res = ['docente' => 0, 'estudiante' => 0, 'admin' => 0, 'inactivos' => 0];
+    foreach (obtenerConexionBD()->query('SELECT rol, activo, COUNT(*) AS n FROM usuarios GROUP BY rol, activo')->fetchAll() as $r) {
+        $res[$r['rol']] += (int)$r['n'];
+        if ((int)$r['activo'] !== 1) {
+            $res['inactivos'] += (int)$r['n'];
+        }
+    }
+    return $res;
+}
+
+// Registra un usuario con la contraseña cifrada (bcrypt)
 function registrarUsuario($nombre, $correo, $clave, $rol = 'estudiante') {
     $pdo = obtenerConexionBD();
     $hash = password_hash($clave, PASSWORD_BCRYPT);
@@ -52,12 +91,27 @@ function registrarUsuario($nombre, $correo, $clave, $rol = 'estudiante') {
     return (int)$pdo->lastInsertId();
 }
 
+// El rol no se modifica: un docente con cursos o un estudiante con consultas
+// quedaría con datos incoherentes.
+function actualizarUsuario($id, $nombre, $correo) {
+    $st = obtenerConexionBD()->prepare('UPDATE usuarios SET nombre = ?, correo = ? WHERE id = ?');
+    return $st->execute([trim($nombre), trim(strtolower($correo)), (int)$id]);
+}
+
+function cambiarEstadoUsuario($id, $activo) {
+    $st = obtenerConexionBD()->prepare('UPDATE usuarios SET activo = ? WHERE id = ?');
+    return $st->execute([$activo ? 1 : 0, (int)$id]);
+}
+
 // ========================= CURSOS Y ACCESO =========================
 
 // Cursos visibles para el usuario: el docente ve los que dicta y el
 // estudiante solo los que tiene asignados en estudiante_curso.
 // Incluye la cantidad de materiales activos y de preguntas (JOIN + COUNT).
 function obtenerCursosDeUsuario($usuario) {
+    if ($usuario['rol'] === 'admin') {
+        return [];   // el administrador gestiona usuarios, no cursos
+    }
     $sql = 'SELECT c.*,
                    (SELECT COUNT(*) FROM materiales m WHERE m.curso_id = c.id AND m.eliminado_en IS NULL) AS num_materiales,
                    (SELECT COUNT(*) FROM preguntas_banco p WHERE p.curso_id = c.id) AS num_preguntas
@@ -171,8 +225,8 @@ function obtenerEstudiantesDeCurso($curso_id) {
 // Asigna un estudiante (por correo) a un curso. Devuelve un mensaje de error o ''.
 function asignarEstudianteACurso($curso_id, $correo) {
     $u = obtenerUsuarioPorCorreo($correo);
-    if (!$u || $u['rol'] !== 'estudiante') {
-        return 'No existe un estudiante registrado con ese correo.';
+    if (!$u || $u['rol'] !== 'estudiante' || (int)$u['activo'] !== 1) {
+        return 'No existe un estudiante activo registrado con ese correo.';
     }
     $st = obtenerConexionBD()->prepare('INSERT IGNORE INTO estudiante_curso (estudiante_id, curso_id) VALUES (?, ?)');
     $st->execute([(int)$u['id'], (int)$curso_id]);

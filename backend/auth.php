@@ -42,6 +42,11 @@ function esDocente() {
     return $u && $u['rol'] === 'docente';
 }
 
+function esAdmin() {
+    $u = obtenerUsuarioActual();
+    return $u && $u['rol'] === 'admin';
+}
+
 function esEstudiante() {
     $u = obtenerUsuarioActual();
     return $u && $u['rol'] === 'estudiante';
@@ -52,7 +57,8 @@ function iniciarSesion($correo, $clave) {
     $correo = trim(strtolower($correo));
 
     $u = obtenerUsuarioPorCorreo($correo);
-    if (!$u) {
+    // Las cuentas desactivadas por el administrador no pueden ingresar
+    if (!$u || (int)$u['activo'] !== 1) {
         return false;
     }
 
@@ -85,16 +91,24 @@ function cerrarSesion() {
     }
 }
 
-// Protege una página según el rol requerido
-function protegerPagina($rolRequerido = null) {
+// Protege una página según el rol (o lista de roles) permitido
+function protegerPagina($rolesPermitidos = null) {
     if (!estaAutenticado()) {
         header('Location: login.php?error=requiere_login');
         exit;
     }
 
-    if ($rolRequerido !== null) {
-        $u = obtenerUsuarioActual();
-        if ($u['rol'] !== $rolRequerido) {
+    // Si el administrador desactivó la cuenta, la sesión se cierra
+    $actual = obtenerUsuarioPorId(obtenerUsuarioActual()['id']);
+    if (!$actual || (int)$actual['activo'] !== 1) {
+        cerrarSesion();
+        header('Location: login.php?error=requiere_login');
+        exit;
+    }
+
+    if ($rolesPermitidos !== null) {
+        $roles = (array)$rolesPermitidos;
+        if (!in_array(obtenerUsuarioActual()['rol'], $roles, true)) {
             header('Location: dashboard.php?error=acceso_denegado');
             exit;
         }

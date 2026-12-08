@@ -43,6 +43,11 @@ if (!estaAutenticado()) {
     responder(['error' => 'Debes iniciar sesión.'], 401);
 }
 $usuario = obtenerUsuarioActual();
+$actual = obtenerUsuarioPorId($usuario['id']);
+if (!$actual || (int)$actual['activo'] !== 1) {
+    cerrarSesion();
+    responder(['error' => 'Tu cuenta está desactivada.'], 403);
+}
 
 // Las acciones que modifican datos exigen el token CSRF de la sesión
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && !csrfValido()) {

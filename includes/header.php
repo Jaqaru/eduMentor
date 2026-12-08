@@ -55,6 +55,12 @@ $paginaActual = basename($_SERVER['PHP_SELF']);
       <a href="historial.php" class="<?php echo ($paginaActual === 'historial.php') ? 'activo' : ''; ?>">Mi historial</a>
       <a href="evaluaciones.php" class="<?php echo ($paginaActual === 'evaluaciones.php') ? 'activo' : ''; ?>">Evaluaciones</a>
       <a href="logout.php" class="btn-nav">Salir (Estudiante)</a>
+
+    <?php elseif ($usuarioActual['rol'] === 'admin'): ?>
+      <!-- Menú exclusivo para el ADMINISTRADOR -->
+      <a href="dashboard.php" class="<?php echo ($paginaActual === 'dashboard.php') ? 'activo' : ''; ?>">Mi panel</a>
+      <a href="usuarios.php" class="<?php echo ($paginaActual === 'usuarios.php') ? 'activo' : ''; ?>">Usuarios</a>
+      <a href="logout.php" class="btn-nav">Salir (Admin)</a>
     <?php endif; ?>
   </nav>
 </header>

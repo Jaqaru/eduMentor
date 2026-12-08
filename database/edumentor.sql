@@ -4,7 +4,8 @@
 --
 -- Cambios respecto a la versión 1:
 --   * Tablas nuevas (2): estudiante_curso y pregunta_opciones.
---   * usuarios.rol: se retira el valor 'admin' (solo docente y estudiante).
+--   * usuarios.rol: el rol 'admin' gestiona las cuentas de usuario.
+--   * usuarios.activo: las cuentas se desactivan en lugar de borrarse.
 --   * cursos.codigo: ahora es UNIQUE.
 --   * cursos.eliminado_en: un curso con consultas se archiva (eliminación
 --     lógica); uno sin consultas se elimina físicamente desde la aplicación.
@@ -43,7 +44,8 @@ CREATE TABLE usuarios (
   nombre VARCHAR(100) NOT NULL,
   correo VARCHAR(100) NOT NULL UNIQUE,
   clave VARCHAR(255) NOT NULL COMMENT 'Hash bcrypt de la contraseña',
-  rol ENUM('docente','estudiante') NOT NULL DEFAULT 'estudiante',
+  rol ENUM('docente','estudiante','admin') NOT NULL DEFAULT 'estudiante',
+  activo TINYINT(1) NOT NULL DEFAULT 1 COMMENT '0 = cuenta desactivada (no puede iniciar sesión)',
   creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -165,7 +167,7 @@ CREATE TABLE pregunta_opciones (
 
 -- =====================================================================
 -- DATOS DE PRUEBA (sintéticos, no corresponden a personas reales)
--- Contraseñas: docentes -> docente123 | estudiantes -> estudiante123
+-- Contraseñas: docentes -> docente123 | estudiantes -> estudiante123 | admin -> admin123
 -- Salvo el docente del curso (Mirko Manrique Ronceros), los nombres son ficticios.
 -- =====================================================================
 
@@ -186,7 +188,9 @@ INSERT INTO usuarios (id, nombre, correo, clave, rol) VALUES
 (12, 'Valeria Sánchez Cruz',        'estudiante7@uns.edu.pe',  '$2y$10$D7lcU2z9YhDIIuDP1IL66.18xS8irEaCeIUO0vQSmQLDzDjtgCryy', 'estudiante'),
 (13, 'Kevin Ramírez Espinoza',      'estudiante8@uns.edu.pe',  '$2y$10$D7lcU2z9YhDIIuDP1IL66.18xS8irEaCeIUO0vQSmQLDzDjtgCryy', 'estudiante'),
 (14, 'Camila Herrera Polo',         'estudiante9@uns.edu.pe',  '$2y$10$D7lcU2z9YhDIIuDP1IL66.18xS8irEaCeIUO0vQSmQLDzDjtgCryy', 'estudiante'),
-(15, 'Bruno Vargas Delgado',        'estudiante10@uns.edu.pe', '$2y$10$D7lcU2z9YhDIIuDP1IL66.18xS8irEaCeIUO0vQSmQLDzDjtgCryy', 'estudiante');
+(15, 'Bruno Vargas Delgado',        'estudiante10@uns.edu.pe', '$2y$10$D7lcU2z9YhDIIuDP1IL66.18xS8irEaCeIUO0vQSmQLDzDjtgCryy', 'estudiante'),
+-- Administrador (contraseña: admin123)
+(16, 'Administrador EduMentor',     'admin@uns.edu.pe',        '$2y$10$O0ZUvTlLxYWKmqMAiHj3a.9VnXcdB.apKLdZNmKTfF3B1mdrEW28y', 'admin');
 
 INSERT INTO cursos (id, docente_id, codigo, nombre, ciclo, descripcion) VALUES
 (1, 1, '101234', 'Aplicaciones Distribuidas I', 6, 'Arquitecturas cliente-servidor, sistemas distribuidos, patrón MVC, API REST y servicios web.'),
@@ -292,4 +296,4 @@ INSERT INTO pregunta_opciones (pregunta_id, texto, es_correcta, orden) VALUES
 -- UNION ALL SELECT 'valoraciones', COUNT(*) FROM valoraciones
 -- UNION ALL SELECT 'preguntas_banco', COUNT(*) FROM preguntas_banco
 -- UNION ALL SELECT 'pregunta_opciones', COUNT(*) FROM pregunta_opciones;
--- Esperado: 15, 6, 27, 3, 5, 3, 2, 3, 3, 12
+-- Esperado: 16, 6, 27, 3, 5, 3, 2, 3, 3, 12
