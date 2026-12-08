@@ -17,7 +17,7 @@ require_once __DIR__ . '/includes/header.php';
   <div class="acciones-top">
     <div>
       <h2>Hola, <?php echo htmlspecialchars($usuario['nombre']); ?></h2>
-      <p class="intro">Rol en la plataforma: <strong class="badge <?php echo ($usuario['rol'] === 'estudiante') ? 'badge-verde' : 'badge-azul'; ?>"><?php echo strtoupper(htmlspecialchars($usuario['rol'])); ?></strong></p>
+      <p class="intro">Rol en la plataforma: <strong class="badge <?php echo ($usuario['rol'] === 'estudiante') ? 'badge-verde' : 'badge-azul'; ?>"><?php echo htmlspecialchars(['docente' => 'Docente', 'estudiante' => 'Estudiante', 'admin' => 'Administrador'][$usuario['rol']]); ?></strong></p>
     </div>
     <div>
       <span style="font-size: 0.9rem; color: #555;">Semestre Académico 2026-I</span>
@@ -51,7 +51,7 @@ require_once __DIR__ . '/includes/header.php';
     <div class="grid">
       <!-- 1. Mis Cursos -->
       <article class="card">
-        <h3>1. Mis Cursos</h3>
+        <h3>Mis Cursos</h3>
         <p>Administra los cursos asignados, sus códigos y descripciones académicas.</p>
         <div style="margin-top: 15px;">
           <a class="btn btn-sm" href="cursos.php">Ver mis cursos (<?php echo count($cursos); ?>)</a>
@@ -61,7 +61,7 @@ require_once __DIR__ . '/includes/header.php';
 
       <!-- 2. Material Académico y Procesamiento RAG -->
       <article class="card">
-        <h3>2. Material Académico</h3>
+        <h3>Material Académico</h3>
         <p>Carga separatas, diapositivas y guías. Su contenido se divide en fragmentos que el asistente usa como base de conocimiento.</p>
         <div style="margin-top: 15px;">
           <a class="btn btn-sm" href="materiales.php">Cargar y gestionar materiales</a>
@@ -79,7 +79,7 @@ require_once __DIR__ . '/includes/header.php';
 
       <!-- 3. Consultas de Estudiantes -->
       <article class="card">
-        <h3>3. Preguntas de Estudiantes</h3>
+        <h3>Preguntas de Estudiantes</h3>
         <p>Revisa qué están consultando los alumnos, qué respuestas recibieron y sus valoraciones de utilidad.</p>
         <div style="margin-top: 15px;">
           <a class="btn btn-sm" href="historial.php">Revisar historial de consultas</a>
@@ -88,7 +88,7 @@ require_once __DIR__ . '/includes/header.php';
 
       <!-- 4. Banco de Preguntas -->
       <article class="card">
-        <h3>4. Banco de Preguntas</h3>
+        <h3>Banco de Preguntas</h3>
         <p>Crea preguntas de opción múltiple para que los alumnos practiquen con evaluaciones automáticas basadas en el curso.</p>
         <div style="margin-top: 15px;">
           <a class="btn btn-sm" href="evaluaciones.php">Gestionar banco de preguntas</a>
@@ -97,7 +97,7 @@ require_once __DIR__ . '/includes/header.php';
 
       <!-- 5. Estadísticas de Uso -->
       <article class="card">
-        <h3>5. Estadísticas del Asistente</h3>
+        <h3>Estadísticas del Asistente</h3>
         <p>Monitorea el índice de utilidad de las respuestas, temas más frecuentes y reportes de calidad documental.</p>
         <div style="margin-top: 15px;">
           <a class="btn btn-sm" href="estadisticas.php">Ver métricas y reportes</a>

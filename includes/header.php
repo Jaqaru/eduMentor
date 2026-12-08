@@ -17,12 +17,18 @@ $paginaActual = basename($_SERVER['PHP_SELF']);
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <?php if ($usuarioActual): ?><meta name="csrf-token" content="<?php echo htmlspecialchars(tokenCsrf()); ?>"><?php endif; ?>
-  <title><?php echo isset($tituloPagina) ? htmlspecialchars($tituloPagina) . ' | EduMentor RAG' : 'EduMentor RAG'; ?></title>
-  <link rel="stylesheet" href="css/styles.css?v=2.3">
+  <title><?php echo isset($tituloPagina) ? htmlspecialchars($tituloPagina) . ' | EduMentor' : 'EduMentor'; ?></title>
+  <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;350;400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&display=swap">
+  <link rel="stylesheet" href="css/styles.css?v=3.0">
 </head>
 <body>
 <header class="header">
-  <a class="logo" href="index.php">EduMentor <span>RAG</span></a>
+  <a class="logo" href="index.php" aria-label="EduMentor, ir al inicio">
+    <img src="img/logo.svg" alt="" width="38" height="38"><span class="logo-txt"><span>edu</span><b>Mentor</b></span>
+  </a>
   <button class="menu-btn" id="menuBtn" aria-label="Abrir menú">&#9776;</button>
   
   <nav class="nav" id="menu">
@@ -31,7 +37,7 @@ $paginaActual = basename($_SERVER['PHP_SELF']);
     <?php if (!$usuarioActual): ?>
       <!-- Menú para visitantes / público en general -->
       <!-- 'Registrar Curso' no se muestra aquí: solo corresponde al docente -->
-      <a href="index.php#proyecto">El proyecto</a>
+      <a href="index.php#como-funciona">Cómo funciona</a>
       <a href="index.php#nosotros">Quiénes somos</a>
       <a href="index.php#ubicacion">Ubicación</a>
       <a href="login.php" class="btn-nav <?php echo ($paginaActual === 'login.php') ? 'activo' : ''; ?>">Ingresar</a>

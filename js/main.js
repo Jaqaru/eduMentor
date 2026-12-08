@@ -16,7 +16,8 @@ if ($('menuBtn') && $('menu')) {
 const rutaActual = location.pathname.split('/').pop() || 'index.php';
 document.querySelectorAll('#menu a').forEach(a => {
   const href = a.getAttribute('href');
-  if (href === rutaActual || (href && href.startsWith(rutaActual))) {
+  // Solo la página actual (los enlaces a secciones con # no se marcan)
+  if (href === rutaActual) {
     a.classList.add('activo');
   }
 });
@@ -54,15 +55,4 @@ if ($('btnUbicacion') && $('ubicacionMsg')) {
       }
     );
   });
-}
-
-// 7. Panel en HTML (fallback para pruebas directas en navegador)
-if ($('panelDocente') && $('panelEstudiante') && sesion) {
-  if ($('dashNombre')) $('dashNombre').textContent = sesion.nombre;
-  if ($('dashRol')) $('dashRol').textContent = sesion.rol;
-  if (sesion.rol === 'docente') {
-    $('panelDocente').hidden = false;
-  } else {
-    $('panelEstudiante').hidden = false;
-  }
 }
