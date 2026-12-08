@@ -37,20 +37,9 @@ function iniciarSesion($correo, $clave) {
         return false;
     }
 
-    $claveValida = false;
-
-    // 1. Verificación estándar con password_verify (para hashes bcrypt/argon2)
-    if (password_verify($clave, $u['clave'])) {
-        $claveValida = true;
-        // Si el algoritmo o costo necesita actualizarse
-        if (password_needs_rehash($u['clave'], PASSWORD_BCRYPT)) {
-            actualizarClaveUsuario($u['id'], password_hash($clave, PASSWORD_BCRYPT));
-        }
-    }
-    // 2. Compatibilidad si la base de datos tenía contraseñas en texto plano:
-    //    Si coincide, se valida y se migra de inmediato a hash seguro con password_hash()
-    elseif ($u['clave'] === $clave) {
-        $claveValida = true;
+    // Solo se aceptan contraseñas almacenadas como hash (bcrypt)
+    $claveValida = password_verify($clave, $u['clave']);
+    if ($claveValida && password_needs_rehash($u['clave'], PASSWORD_BCRYPT)) {
         actualizarClaveUsuario($u['id'], password_hash($clave, PASSWORD_BCRYPT));
     }
 

@@ -1,6 +1,8 @@
 # EduMentor RAG - Plataforma de Tutoría Académica
 
-Plataforma web de apoyo académico donde los estudiantes hacen preguntas sobre sus cursos y el asistente responde usando **solo el material que subió el docente**, indicando de qué documento y página salió la respuesta.
+Plataforma web de apoyo académico donde los estudiantes hacen preguntas sobre sus cursos y el asistente busca la respuesta en el material que registró el docente, indicando de qué documento salió.
+
+> **Primer avance:** el asistente funciona por búsqueda de palabras clave (línea base). La integración con un modelo de lenguaje (RAG) y la extracción automática del texto de PDF/DOCX están pendientes.
 
 **Curso:** Aplicaciones Distribuidas I · **Grupo 03**
 **Universidad Nacional del Santa** · E.P. Ingeniería de Sistemas e Informática
@@ -10,13 +12,12 @@ Plataforma web de apoyo académico donde los estudiantes hacen preguntas sobre s
 
 ## Cuentas de prueba
 
-### Docente
-* Usuario: docente@uns.edu.pe
-* Contraseña: docente123
-
-### Estudiante
-* Usuario: estudiante@uns.edu.pe
-* Contraseña: estudiante123
+| Rol | Correo | Contraseña | Cursos |
+|---|---|---|---|
+| Docente | docente@uns.edu.pe | docente123 | Aplicaciones Distribuidas I, Base de Datos II |
+| Docente | docente2@uns.edu.pe | docente123 | Ingeniería de Software |
+| Estudiante | estudiante@uns.edu.pe | estudiante123 | Aplicaciones Distribuidas I, Base de Datos II |
+| Estudiante | estudiante2@uns.edu.pe | estudiante123 | Ingeniería de Software |
 
 *(Son cuentas de demostración, no hay datos reales.)*
 
@@ -25,14 +26,15 @@ Plataforma web de apoyo académico donde los estudiantes hacen preguntas sobre s
 * Luis Santiago Patricio Miranda (Coordinador)
 * Eddy Joseph Giraldo Barreto
 * Diego Jeanpiere Hinostroza Melo
-* David Daniel Carlin Jimenez
+* David Jesús Valverde Maldonado
 * Victor Rodolfo Tufinio Moreno
 
 ## Funcionalidades
 
 ### Módulo Docente
-* **Cursos:** Registro y listado de asignaturas.
-* **Material académico:** Subida de archivos (PDF o DOCX), registro del contenido por fragmentos y eliminación de materiales.
+* **Cursos:** Registro, listado y eliminación de las asignaturas que dicta. Un curso sin consultas se elimina por completo; si ya tiene consultas se archiva para conservar su historial.
+* **Estudiantes:** Asignación y retiro de estudiantes por curso, con su resumen de evaluación.
+* **Material académico:** Subida de archivos (PDF o DOCX), registro manual del contenido por fragmentos y retiro lógico de materiales (se conservan para el historial).
 * **Banco de preguntas:** Creación de preguntas de práctica para cada curso.
 * **Consultas:** Revisión de las preguntas que hacen los estudiantes.
 * **Estadísticas:** Total de consultas, utilidad percibida de las respuestas y reportes de calidad.
@@ -42,7 +44,7 @@ Plataforma web de apoyo académico donde los estudiantes hacen preguntas sobre s
 * **Fuentes:** Cada respuesta muestra el documento, la unidad y la página usados.
 * **Valoración:** Se puede marcar la respuesta como útil, parcialmente útil o no útil, y reportar si es incorrecta, incompleta, de fuente no relacionada o no sustentada.
 * **Historial:** Consulta de preguntas y respuestas anteriores.
-* **Evaluaciones:** Práctica con las preguntas del curso y calificación automática.
+* **Evaluaciones:** Práctica con las preguntas del curso, calificación automática y resumen de intentos (cantidad, última y mejor nota).
 
 ## Cómo instalarlo
 
@@ -62,10 +64,11 @@ Plataforma web de apoyo académico donde los estudiantes hacen preguntas sobre s
 ## Prueba rápida
 
 1. Entra como docente y registra un curso nuevo en **Mis cursos**.
-2. En **Material académico**, sube un archivo y pega parte de su texto.
-3. Cierra sesión y entra como estudiante.
-4. En **Asistente RAG**, elige el curso y pregunta algo del texto que pegaste.
-5. Revisa la respuesta con su fuente, valórala y mírala en **Mi historial**.
+2. En **Material académico**, sube un archivo y pega parte de su texto (separa los párrafos con una línea en blanco).
+3. En **Estudiantes**, asigna a `estudiante@uns.edu.pe` al curso nuevo.
+4. Cierra sesión y entra como estudiante.
+5. En **Asistente RAG**, elige el curso y pregunta algo del texto que pegaste.
+6. Revisa la respuesta con su fuente, valórala y mírala en **Mi historial**.
 
 Los datos se guardan en MySQL, puedes comprobarlos en phpMyAdmin dentro de la base `edumentor`.
 
@@ -81,7 +84,7 @@ Los datos se guardan en MySQL, puedes comprobarlos en phpMyAdmin dentro de la ba
 ## Arquitectura y Tecnologías
 
 * **Lenguaje:** PHP
-* **Base de Datos:** MySQL (XAMPP) con 8 tablas relacionadas
+* **Base de Datos:** MySQL (XAMPP) con 10 tablas relacionadas
 * **Acceso a datos:** PDO con consultas preparadas
 * **Frontend:** HTML5, CSS3 y JavaScript
 * **Sesiones y roles:** control de acceso diferenciado para docente y estudiante
@@ -90,7 +93,12 @@ Los datos se guardan en MySQL, puedes comprobarlos en phpMyAdmin dentro de la ba
 
 ## Base de datos
 
-Tablas principales: `usuarios`, `cursos`, `materiales`, `fragmentos`, `consultas`, `consulta_fuentes`, `valoraciones` y `preguntas_banco`.
+Tablas: `usuarios`, `cursos`, `estudiante_curso`, `materiales`, `fragmentos`, `consultas`, `consulta_fuentes`, `valoraciones`, `preguntas_banco` y `pregunta_opciones`.
+
+* `estudiante_curso` define qué cursos ve cada estudiante y guarda su resumen de evaluación.
+* `pregunta_opciones` guarda las alternativas de cada pregunta (una fila por alternativa).
+* `consultas` registra la modalidad del asistente, sus parámetros, el tiempo de respuesta y si se abstuvo, para el experimento.
+* Los materiales se retiran con eliminación lógica (`eliminado_en`), así no se pierden las fuentes de consultas anteriores.
 
 La tabla `consulta_fuentes` une cada consulta con los fragmentos que sirvieron para responderla, y así se pueden mostrar las fuentes de cada respuesta.
 
@@ -106,16 +114,16 @@ La tabla `consulta_fuentes` une cada consulta con los fragmentos que sirvieron p
 ## Estado del proyecto (Primer avance)
 
 ### Ya funciona
-* Navegación completa con menús según el rol.
-* Inicio de sesión con permisos para docente y estudiante.
-* Base de datos MySQL con datos de ejemplo.
-* Registro de cursos, materiales (con archivo real), consultas, valoraciones y preguntas guardados en MySQL.
-* Estadísticas de uso para el docente.
+* Navegación con menús según el rol y control de acceso en el servidor.
+* Cada docente ve solo sus cursos y cada estudiante solo los cursos asignados.
+* Registro de cursos, asignación de estudiantes, materiales (con archivo real), consultas, valoraciones, preguntas y resumen de evaluaciones en MySQL.
+* Contraseñas guardadas con hash bcrypt.
+* Estadísticas de uso por docente.
 
 ### Pendiente para los siguientes avances
-* **Inteligencia artificial:** el asistente actual busca por palabras clave. Se integrará un modelo de lenguaje real y se comparará contra esta línea base.
-* **Extracción automática del texto** de los documentos (hoy se pega manualmente).
-* **Contraseñas cifradas** (las cuentas de prueba están sin cifrar).
+* **Modelo de lenguaje:** integrar un LLM por API y compararlo (con y sin recuperación) contra la línea base actual.
+* **Extracción automática del texto** de PDF y DOCX con su página real (hoy el texto se pega manualmente y el número de fragmento es correlativo).
+* **Historial detallado de intentos** de evaluación (hoy se guarda un resumen por estudiante y curso).
 * **Migración a Laravel** con patrón MVC.
 
 ## Datos

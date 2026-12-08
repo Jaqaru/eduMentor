@@ -5,8 +5,10 @@ require_once __DIR__ . '/backend/datos.php';
 // Solo el docente tiene acceso a las estadísticas generales
 protegerPagina('docente');
 
-$stats = obtenerEstadisticas();
-$cursos = obtenerCursos();
+$usuario = obtenerUsuarioActual();
+$cursos = obtenerCursosDeUsuario($usuario);
+$stats = obtenerEstadisticas(idsCursos($cursos));
+$base = $stats['total_valoradas'];   // los porcentajes se calculan sobre las consultas valoradas
 
 $tituloPagina = "Estadísticas del Asistente";
 require_once __DIR__ . '/includes/header.php';
@@ -15,10 +17,10 @@ require_once __DIR__ . '/includes/header.php';
   <div class="acciones-top">
     <div>
       <h2>Métricas y Estadísticas del Asistente RAG</h2>
-      <p class="intro">Análisis del comportamiento del sistema, satisfacción estudiantil y control de alucinaciones documentales.</p>
+      <p class="intro">Uso del asistente y valoraciones de los estudiantes en los cursos que dictas.</p>
     </div>
     <div>
-      <span class="badge badge-azul">Periodo 2026-I</span>
+      <span class="badge badge-azul">Modalidad actual: búsqueda por palabras clave</span>
     </div>
   </div>
 
@@ -30,8 +32,8 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 
     <div class="stat-card azul">
-      <div class="stat-num"><?php echo $stats['porcentaje_util']; ?>%</div>
-      <div class="stat-label">Índice de utilidad percibida</div>
+      <div class="stat-num"><?php echo $stats['porcentaje_util'] !== null ? $stats['porcentaje_util'] . '%' : 'Sin datos'; ?></div>
+      <div class="stat-label">Utilidad percibida (<?php echo $base; ?> valoradas)</div>
     </div>
 
     <div class="stat-card">
@@ -42,6 +44,16 @@ require_once __DIR__ . '/includes/header.php';
     <div class="stat-card amarillo">
       <div class="stat-num"><?php echo array_sum($stats['reportes']); ?></div>
       <div class="stat-label">Reportes de observación</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-num"><?php echo $stats['total_abstenciones']; ?></div>
+      <div class="stat-label">Consultas sin información (abstenciones)</div>
+    </div>
+
+    <div class="stat-card azul">
+      <div class="stat-num"><?php echo $stats['tiempo_promedio_ms'] !== null ? $stats['tiempo_promedio_ms'] . ' ms' : '—'; ?></div>
+      <div class="stat-label">Tiempo promedio de respuesta</div>
     </div>
   </div>
 
@@ -55,30 +67,30 @@ require_once __DIR__ . '/includes/header.php';
         <div>
           <div style="display: flex; justify-content: space-between; font-weight: 600; font-size: 0.9rem;">
             <span>👍 Útil: <?php echo $stats['utiles']; ?></span>
-            <span><?php echo ($stats['total_consultas'] > 0) ? round(($stats['utiles'] / $stats['total_consultas']) * 100) : 0; ?>%</span>
+            <span><?php echo ($base > 0) ? round(($stats['utiles'] / $base) * 100) : 0; ?>%</span>
           </div>
           <div style="background: #eef2f6; height: 10px; border-radius: 5px; overflow: hidden; margin-top: 4px;">
-            <div style="background: #008080; height: 100%; width: <?php echo ($stats['total_consultas'] > 0) ? ($stats['utiles'] / $stats['total_consultas']) * 100 : 0; ?>%;"></div>
+            <div style="background: #008080; height: 100%; width: <?php echo ($base > 0) ? ($stats['utiles'] / $base) * 100 : 0; ?>%;"></div>
           </div>
         </div>
 
         <div>
           <div style="display: flex; justify-content: space-between; font-weight: 600; font-size: 0.9rem;">
             <span>😐 Parcialmente útil: <?php echo $stats['parciales']; ?></span>
-            <span><?php echo ($stats['total_consultas'] > 0) ? round(($stats['parciales'] / $stats['total_consultas']) * 100) : 0; ?>%</span>
+            <span><?php echo ($base > 0) ? round(($stats['parciales'] / $base) * 100) : 0; ?>%</span>
           </div>
           <div style="background: #eef2f6; height: 10px; border-radius: 5px; overflow: hidden; margin-top: 4px;">
-            <div style="background: #f39c12; height: 100%; width: <?php echo ($stats['total_consultas'] > 0) ? ($stats['parciales'] / $stats['total_consultas']) * 100 : 0; ?>%;"></div>
+            <div style="background: #f39c12; height: 100%; width: <?php echo ($base > 0) ? ($stats['parciales'] / $base) * 100 : 0; ?>%;"></div>
           </div>
         </div>
 
         <div>
           <div style="display: flex; justify-content: space-between; font-weight: 600; font-size: 0.9rem;">
             <span>👎 No útil: <?php echo $stats['no_utiles']; ?></span>
-            <span><?php echo ($stats['total_consultas'] > 0) ? round(($stats['no_utiles'] / $stats['total_consultas']) * 100) : 0; ?>%</span>
+            <span><?php echo ($base > 0) ? round(($stats['no_utiles'] / $base) * 100) : 0; ?>%</span>
           </div>
           <div style="background: #eef2f6; height: 10px; border-radius: 5px; overflow: hidden; margin-top: 4px;">
-            <div style="background: #e74c3c; height: 100%; width: <?php echo ($stats['total_consultas'] > 0) ? ($stats['no_utiles'] / $stats['total_consultas']) * 100 : 0; ?>%;"></div>
+            <div style="background: #e74c3c; height: 100%; width: <?php echo ($base > 0) ? ($stats['no_utiles'] / $base) * 100 : 0; ?>%;"></div>
           </div>
         </div>
       </div>
@@ -86,8 +98,8 @@ require_once __DIR__ . '/includes/header.php';
 
     <!-- 2. Control de Calidad y Reportes RAG -->
     <article class="card">
-      <h3>Auditoría de Calidad y Alucinaciones</h3>
-      <p style="font-size: 0.9rem; color: #555; margin-bottom: 12px;">Métricas para verificar que el modelo no genera respuestas no sustentadas en los materiales:</p>
+      <h3>Reportes de Calidad</h3>
+      <p style="font-size: 0.9rem; color: #555; margin-bottom: 12px;">Observaciones marcadas por los estudiantes. No reemplazan la evaluación experimental del informe.</p>
       
       <div class="tabla-responsive">
         <table class="tabla">
@@ -102,22 +114,22 @@ require_once __DIR__ . '/includes/header.php';
             <tr>
               <td>Información incorrecta</td>
               <td><strong><?php echo $stats['reportes']['incorrecta']; ?></strong></td>
-              <td><span class="badge <?php echo $stats['reportes']['incorrecta'] === 0 ? 'badge-verde' : 'badge-amarillo'; ?>"><?php echo $stats['reportes']['incorrecta'] === 0 ? 'Controlado' : 'Revisar'; ?></span></td>
+              <td><span class="badge <?php echo $stats['reportes']['incorrecta'] === 0 ? 'badge-verde' : 'badge-amarillo'; ?>"><?php echo $stats['reportes']['incorrecta'] === 0 ? 'Sin reportes' : 'Revisar'; ?></span></td>
             </tr>
             <tr>
               <td>Información incompleta</td>
               <td><strong><?php echo $stats['reportes']['incompleta']; ?></strong></td>
-              <td><span class="badge <?php echo $stats['reportes']['incompleta'] === 0 ? 'badge-verde' : 'badge-amarillo'; ?>"><?php echo $stats['reportes']['incompleta'] === 0 ? 'Controlado' : 'Revisar'; ?></span></td>
+              <td><span class="badge <?php echo $stats['reportes']['incompleta'] === 0 ? 'badge-verde' : 'badge-amarillo'; ?>"><?php echo $stats['reportes']['incompleta'] === 0 ? 'Sin reportes' : 'Revisar'; ?></span></td>
             </tr>
             <tr>
               <td>Fuente no relacionada</td>
               <td><strong><?php echo $stats['reportes']['fuente_no_relacionada']; ?></strong></td>
-              <td><span class="badge <?php echo $stats['reportes']['fuente_no_relacionada'] === 0 ? 'badge-verde' : 'badge-amarillo'; ?>"><?php echo $stats['reportes']['fuente_no_relacionada'] === 0 ? 'Controlado' : 'Revisar'; ?></span></td>
+              <td><span class="badge <?php echo $stats['reportes']['fuente_no_relacionada'] === 0 ? 'badge-verde' : 'badge-amarillo'; ?>"><?php echo $stats['reportes']['fuente_no_relacionada'] === 0 ? 'Sin reportes' : 'Revisar'; ?></span></td>
             </tr>
             <tr>
               <td>Respuesta no sustentada (alucinación)</td>
               <td><strong><?php echo $stats['reportes']['no_sustentada']; ?></strong></td>
-              <td><span class="badge <?php echo $stats['reportes']['no_sustentada'] === 0 ? 'badge-verde' : 'badge-rojo'; ?>"><?php echo $stats['reportes']['no_sustentada'] === 0 ? '0% Alucinación' : 'Atención'; ?></span></td>
+              <td><span class="badge <?php echo $stats['reportes']['no_sustentada'] === 0 ? 'badge-verde' : 'badge-rojo'; ?>"><?php echo $stats['reportes']['no_sustentada'] === 0 ? 'Sin reportes' : 'Atención'; ?></span></td>
             </tr>
           </tbody>
         </table>
@@ -137,27 +149,24 @@ require_once __DIR__ . '/includes/header.php';
           <th>Materiales</th>
           <th>Fragmentos</th>
           <th>Consultas</th>
+          <th>Estudiantes</th>
+          <th>Promedio mejor nota</th>
           <th>Acción</th>
         </tr>
       </thead>
       <tbody>
-        <?php foreach ($cursos as $c): 
-          $mats = obtenerMateriales($c['id']);
-          $numFrags = 0;
-          foreach ($mats as $m) {
-            $numFrags += count(obtenerFragmentosPorMaterial($m['id']));
-          }
-          $consu = obtenerConsultas(null, $c['id']);
-        ?>
+        <?php foreach ($stats['por_curso'] as $c): ?>
           <tr>
             <td><code><?php echo htmlspecialchars($c['codigo']); ?></code></td>
             <td><strong><?php echo htmlspecialchars($c['nombre']); ?></strong></td>
             <td>Ciclo <?php echo htmlspecialchars($c['ciclo']); ?></td>
-            <td><span class="badge badge-azul"><?php echo count($mats); ?></span></td>
-            <td><span class="badge badge-verde"><?php echo $numFrags; ?></span></td>
-            <td><span class="badge badge-amarillo"><?php echo count($consu); ?></span></td>
+            <td><span class="badge badge-azul"><?php echo (int)$c['materiales']; ?></span></td>
+            <td><span class="badge badge-verde"><?php echo (int)$c['fragmentos']; ?></span></td>
+            <td><span class="badge badge-amarillo"><?php echo (int)$c['consultas']; ?></span></td>
+            <td><?php echo (int)$c['estudiantes']; ?></td>
+            <td><?php echo $c['promedio_mejor_nota'] !== null ? number_format((float)$c['promedio_mejor_nota'], 1) : '—'; ?></td>
             <td>
-              <a href="materiales.php?curso_id=<?php echo $c['id']; ?>" class="btn btn-sec btn-sm">Ver material</a>
+              <a href="estudiantes.php?curso_id=<?php echo (int)$c['id']; ?>" class="btn btn-sec btn-sm">Estudiantes</a>
             </td>
           </tr>
         <?php endforeach; ?>

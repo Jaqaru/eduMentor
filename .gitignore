@@ -1,0 +1,12 @@
+# Archivos subidos por los docentes (no se versionan)
+uploads/*
+!uploads/.htaccess
+
+# Credenciales y configuración local
+.env
+
+# Sistema / editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

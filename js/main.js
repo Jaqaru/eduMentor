@@ -4,7 +4,6 @@
  */
 
 const $ = id => document.getElementById(id);
-const sesion = JSON.parse(sessionStorage.getItem('sesion') || 'null');
 
 // 1. Menú desplegable para móviles
 if ($('menuBtn') && $('menu')) {
@@ -21,20 +20,6 @@ document.querySelectorAll('#menu a').forEach(a => {
     a.classList.add('activo');
   }
 });
-
-// 3. Sincronización de sesión frontend (para navegación estática)
-if (sesion) {
-  if ($('navLogin')) $('navLogin').hidden = true;
-  if ($('navPanel')) $('navPanel').hidden = false;
-  if ($('navSalir')) {
-    $('navSalir').hidden = false;
-    $('navSalir').addEventListener('click', e => {
-      e.preventDefault();
-      sessionStorage.removeItem('sesion');
-      location.href = 'index.php';
-    });
-  }
-}
 
 // 4. Mostrar / ocultar contraseña
 if ($('verClave') && $('clave')) {

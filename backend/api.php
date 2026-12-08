@@ -1,7 +1,8 @@
 <?php
 /**
- * EduMentor RAG - API REST / JSON Endpoint (Backend PHP)
- * Permite la comunicación asíncrona para consultas RAG, valoraciones y visualización de fragmentos.
+ * EduMentor RAG - API JSON (Backend PHP)
+ * Consultas al asistente, valoraciones y visualización de fragmentos.
+ * Cada acción valida en el servidor la sesión, el rol y el acceso al curso.
  */
 
 header('Content-Type: application/json; charset=UTF-8');
@@ -9,123 +10,96 @@ header('Content-Type: application/json; charset=UTF-8');
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/datos.php';
 
-$action = isset($_GET['action']) ? $_GET['action'] : (isset($_POST['action']) ? $_POST['action'] : '');
+function responder($datos, $codigo = 200) {
+    http_response_code($codigo);
+    echo json_encode($datos);
+    exit;
+}
 
-// 0. Autenticación / Inicio de Sesión API
+$action = $_GET['action'] ?? ($_POST['action'] ?? '');
+
+// 0. Inicio de sesión
 if ($action === 'login') {
-    $correo = isset($_POST['correo']) ? trim($_POST['correo']) : '';
-    $clave  = isset($_POST['clave']) ? trim($_POST['clave']) : '';
-
-    if (empty($correo) || empty($clave)) {
-        // Soporte si vino en php://input
+    $correo = trim($_POST['correo'] ?? '');
+    $clave  = $_POST['clave'] ?? '';
+    if ($correo === '' || $clave === '') {
         $input = json_decode(file_get_contents('php://input'), true);
         if (is_array($input)) {
-            $correo = isset($input['correo']) ? trim($input['correo']) : '';
-            $clave  = isset($input['clave']) ? trim($input['clave']) : '';
+            $correo = trim($input['correo'] ?? '');
+            $clave  = $input['clave'] ?? '';
         }
     }
-
-    if (empty($correo) || empty($clave)) {
-        http_response_code(400);
-        echo json_encode(['status' => 'error', 'mensaje' => 'Por favor ingresa tu correo y contraseña.']);
-        exit;
+    if ($correo === '' || $clave === '') {
+        responder(['status' => 'error', 'mensaje' => 'Por favor ingresa tu correo y contraseña.'], 400);
     }
-
     if (iniciarSesion($correo, $clave)) {
-        $u = obtenerUsuarioActual();
-        // Seguridad: únicamente devolver id, nombre, correo y rol
-        echo json_encode([
-            'status'  => 'ok',
-            'usuario' => [
-                'id'     => (int)$u['id'],
-                'nombre' => $u['nombre'],
-                'correo' => $u['correo'],
-                'rol'    => $u['rol']
-            ]
-        ]);
-    } else {
-        http_response_code(401);
-        echo json_encode(['status' => 'error', 'mensaje' => 'Correo o contraseña incorrectos.']);
+        responder(['status' => 'ok', 'usuario' => obtenerUsuarioActual()]);
     }
-    exit;
+    responder(['status' => 'error', 'mensaje' => 'Correo o contraseña incorrectos.'], 401);
 }
 
-// 1. Consulta al Asistente RAG
-if ($action === 'preguntar') {
-    if (!estaAutenticado()) {
-        echo json_encode(['error' => 'Debes iniciar sesión para consultar al asistente.']);
-        exit;
+// Las demás acciones requieren sesión
+if (!estaAutenticado()) {
+    responder(['error' => 'Debes iniciar sesión.'], 401);
+}
+$usuario = obtenerUsuarioActual();
+
+// 1. Consulta al asistente (solo estudiantes, solo cursos asignados)
+if ($action === 'preguntar' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!esEstudiante()) {
+        responder(['error' => 'Solo los estudiantes pueden consultar al asistente.'], 403);
+    }
+    $curso_id = (int)($_POST['curso_id'] ?? 0);
+    $pregunta = trim($_POST['pregunta'] ?? '');
+
+    if ($curso_id <= 0 || $pregunta === '') {
+        responder(['error' => 'Por favor selecciona un curso y escribe tu pregunta.'], 400);
+    }
+    if (mb_strlen($pregunta) > 300) {
+        responder(['error' => 'La pregunta no debe superar los 300 caracteres.'], 400);
+    }
+    if (!puedeAccederCurso($usuario, $curso_id)) {
+        responder(['error' => 'No tienes acceso a este curso.'], 403);
     }
 
-    $curso_id = isset($_POST['curso_id']) ? (int)$_POST['curso_id'] : 0;
-    $pregunta = isset($_POST['pregunta']) ? trim($_POST['pregunta']) : '';
-
-    if ($curso_id <= 0 || empty($pregunta)) {
-        echo json_encode(['error' => 'Por favor selecciona un curso y escribe tu pregunta.']);
-        exit;
-    }
-
-    $usuario = obtenerUsuarioActual();
-    $estudiante_id = (isset($_POST['estudiante_id']) && (int)$_POST['estudiante_id'] > 0)
-        ? (int)$_POST['estudiante_id']
-        : (int)$usuario['id'];
-
+    $inicio = microtime(true);
     $resultado = procesarConsultaRAG($curso_id, $pregunta);
+    $tiempoMs = (int)round((microtime(true) - $inicio) * 1000);
 
-    // Registrar la consulta con sus fuentes en MySQL
-    $consulta = guardarConsulta(
-        $estudiante_id,
-        $usuario['nombre'],
-        $curso_id,
-        $pregunta,
-        $resultado['respuesta'],
-        $resultado['fuentes']
-    );
+    // El estudiante siempre se toma de la sesión, nunca del formulario
+    $consultaId = guardarConsulta($usuario['id'], $curso_id, $pregunta, $resultado, $tiempoMs);
 
-    echo json_encode([
+    responder([
         'status'      => 'ok',
-        'consulta_id' => $consulta['id'],
+        'consulta_id' => $consultaId,
         'encontrado'  => $resultado['encontrado'],
         'respuesta'   => $resultado['respuesta'],
-        'fuentes'     => $resultado['fuentes']
+        'fuentes'     => array_map(function ($f) {
+            return ['documento' => $f['documento'], 'unidad' => $f['unidad'], 'pagina' => $f['pagina'], 'texto' => $f['texto']];
+        }, $resultado['fuentes'])
     ]);
-    exit;
 }
 
-// 2. Registrar Valoración o Reporte de Calidad
-if ($action === 'valorar') {
-    if (!estaAutenticado()) {
-        echo json_encode(['error' => 'No autorizado.']);
-        exit;
+// 2. Valoración o reporte (solo el estudiante dueño de la consulta)
+if ($action === 'valorar' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!esEstudiante()) {
+        responder(['error' => 'Solo los estudiantes pueden valorar respuestas.'], 403);
     }
-
-    $consulta_id = isset($_POST['consulta_id']) ? (int)$_POST['consulta_id'] : 0;
-    $utilidad = isset($_POST['utilidad']) ? trim($_POST['utilidad']) : null;
-    $reporte = isset($_POST['reporte']) ? trim($_POST['reporte']) : null;
-
-    if ($consulta_id <= 0) {
-        echo json_encode(['error' => 'ID de consulta inválido.']);
-        exit;
-    }
-
-    $exito = guardarValoracion($consulta_id, $utilidad, $reporte);
-
-    echo json_encode([
+    $consulta_id = (int)($_POST['consulta_id'] ?? 0);
+    $exito = guardarValoracion($consulta_id, $usuario['id'], $_POST['utilidad'] ?? null, $_POST['reporte'] ?? null);
+    responder([
         'status'  => $exito ? 'ok' : 'error',
-        'mensaje' => $exito ? 'Valoración registrada con éxito.' : 'No se pudo actualizar la valoración.'
-    ]);
-    exit;
+        'mensaje' => $exito ? 'Valoración registrada con éxito.' : 'No se pudo registrar la valoración.'
+    ], $exito ? 200 : 400);
 }
 
-// 3. Obtener Fragmentos procesados de un material
+// 3. Fragmentos de un material (solo si el usuario tiene acceso a su curso)
 if ($action === 'fragmentos') {
-    $material_id = isset($_GET['material_id']) ? (int)$_GET['material_id'] : 0;
-    $fragmentos = obtenerFragmentosPorMaterial($material_id);
-    echo json_encode([
-        'status'     => 'ok',
-        'fragmentos' => $fragmentos
-    ]);
-    exit;
+    $material = obtenerMaterialPorId((int)($_GET['material_id'] ?? 0));
+    if (!$material || $material['eliminado_en'] !== null || !puedeAccederCurso($usuario, $material['curso_id'])) {
+        responder(['error' => 'Material no encontrado.'], 404);
+    }
+    responder(['status' => 'ok', 'fragmentos' => obtenerFragmentosPorMaterial($material['id'])]);
 }
 
-echo json_encode(['error' => 'Acción no reconocida.']);
+responder(['error' => 'Acción no reconocida.'], 400);

@@ -19,6 +19,8 @@ if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST') 
         $error = 'Por favor completa todos los campos del formulario.';
     } elseif (!preg_match('/^[0-9]{5,6}$/', $codigo)) {
         $error = 'El código del curso debe tener entre 5 y 6 dígitos numéricos.';
+    } elseif (existeCodigoCurso($codigo)) {
+        $error = 'Ya existe un curso con ese código (puede estar archivado).';
     } else {
         $nuevoCurso = guardarCurso($usuario['id'], $codigo, $cursoNombre, $ciclo, $descripcion);
         $mensajeExito = "El curso '{$nuevoCurso['nombre']}' fue registrado exitosamente con código {$nuevoCurso['codigo']}.";

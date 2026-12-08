@@ -2,11 +2,12 @@
 require_once __DIR__ . '/backend/auth.php';
 require_once __DIR__ . '/backend/datos.php';
 
-protegerPagina();
+// Solo el estudiante consulta al asistente (CU-04)
+protegerPagina('estudiante');
 
 $usuario = obtenerUsuarioActual();
-$cursos = obtenerCursos();
-$cursoSeleccionadoId = isset($_GET['curso_id']) ? (int)$_GET['curso_id'] : (isset($cursos[0]['id']) ? $cursos[0]['id'] : 1);
+$cursos = obtenerCursosDeUsuario($usuario);
+$cursoSeleccionadoId = isset($_GET['curso_id']) ? (int)$_GET['curso_id'] : (int)($cursos[0]['id'] ?? 0);
 
 $tituloPagina = "Asistente RAG";
 require_once __DIR__ . '/includes/header.php';
@@ -15,13 +16,16 @@ require_once __DIR__ . '/includes/header.php';
   <div class="acciones-top">
     <div>
       <p><a href="dashboard.php">&laquo; Volver a mi panel</a></p>
-      <h2>Tutoría Inteligente EduMentor RAG</h2>
+      <h2>Asistente de Tutoría EduMentor</h2>
+      <?php if (empty($cursos)): ?>
+        <p class="alerta">Todavía no estás asignado a ningún curso. Solicita a tu docente que te agregue.</p>
+      <?php endif; ?>
     </div>
     <div style="display: flex; gap: 8px; align-items: center;">
       <label for="cursoSel" style="font-weight: 600;">Asignatura:</label>
       <select id="cursoSel" class="input-control" style="width: auto; min-width: 240px;">
         <?php foreach ($cursos as $c): ?>
-          <option value="<?php echo $c['id']; ?>" <?php echo ($cursoSeleccionadoId === $c['id']) ? 'selected' : ''; ?>>
+          <option value="<?php echo $c['id']; ?>" <?php echo ($cursoSeleccionadoId === (int)$c['id']) ? 'selected' : ''; ?>>
             <?php echo htmlspecialchars($c['nombre']); ?> (Ciclo <?php echo $c['ciclo']; ?>)
           </option>
         <?php endforeach; ?>
@@ -31,13 +35,13 @@ require_once __DIR__ . '/includes/header.php';
 
   <section class="chat">
     <p class="aviso">
-      <strong>Garantía de contenido autorizado:</strong> Las respuestas se fundamentan exclusivamente en los documentos cargados por el docente para el curso seleccionado. Cada respuesta muestra su fuente y fragmento exacto.
+      <strong>Prototipo (Hito 1):</strong> el asistente busca por palabras clave en el material que el docente registró para el curso seleccionado y muestra el fragmento encontrado con su fuente. Todavía no utiliza un modelo de lenguaje.
     </p>
 
     <!-- Contenedor interactivo de mensajes -->
     <div class="chat-msgs" id="chatMsgs" aria-live="polite">
       <div class="burbuja ia">
-        <p>Hola <strong><?php echo htmlspecialchars($usuario['nombre']); ?></strong>, soy tu asistente de tutoría académica. Selecciona tu curso y hazme cualquier pregunta sobre las separatas, diapositivas y guías autorizadas.</p>
+        <p>Hola <strong><?php echo htmlspecialchars($usuario['nombre']); ?></strong>, soy tu asistente de tutoría académica. Selecciona tu curso y pregúntame sobre las separatas, diapositivas y guías registradas por tu docente.</p>
       </div>
     </div>
 
@@ -90,12 +94,11 @@ document.addEventListener('DOMContentLoaded', () => {
     preguntaInput.value = '';
 
     // Burbuja de espera
-    const esperando = agregarBurbuja('Recuperando fragmentos autorizados y generando respuesta...', 'ia');
+    const esperando = agregarBurbuja('Buscando en el material del curso...', 'ia');
 
     const formData = new FormData();
     formData.append('action', 'preguntar');
     formData.append('curso_id', cursoId);
-    formData.append('estudiante_id', <?php echo (int)$usuario['id']; ?>);
     formData.append('pregunta', texto);
 
     fetch('backend/api.php', {
@@ -122,7 +125,9 @@ document.addEventListener('DOMContentLoaded', () => {
   function agregarBurbuja(texto, clase) {
     const p = document.createElement('div');
     p.className = 'burbuja ' + clase;
-    p.innerHTML = `<p>${texto}</p>`;
+    const parrafo = document.createElement('p');
+    parrafo.textContent = texto;
+    p.appendChild(parrafo);
     msgs.appendChild(p);
     msgs.scrollTop = msgs.scrollHeight;
     return p;
@@ -132,15 +137,17 @@ document.addEventListener('DOMContentLoaded', () => {
     const contenedor = document.createElement('div');
     contenedor.className = 'burbuja ia';
 
-    let html = `<p>${data.respuesta}</p>`;
+    const esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const id = parseInt(data.consulta_id, 10);
+    let html = `<p>${esc(data.respuesta)}</p>`;
 
     // Fuentes recuperadas
     if (data.fuentes && data.fuentes.length > 0) {
       data.fuentes.forEach(f => {
         html += `
           <div class="fuente-box">
-            <strong>Fuente oficial:</strong> ${f.documento} &middot; <span>${f.unidad}</span> (Pág. ${f.pagina})
-            <span class="fuente-texto">"${f.texto}"</span>
+            <strong>Fuente:</strong> ${esc(f.documento)} &middot; <span>${esc(f.unidad)}</span> (Fragmento ${esc(f.pagina)})
+            <span class="fuente-texto">"${esc(f.texto)}"</span>
           </div>
         `;
       });
@@ -148,15 +155,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Panel de Valoración y Reporte de Alucinaciones
     html += `
-      <div class="valorar" id="valBox_${data.consulta_id}">
+      <div class="valorar" id="valBox_${id}">
         <span style="font-size:0.8rem; font-weight:600; align-self:center;">¿Fue útil la respuesta?</span>
-        <button type="button" onclick="registrarValoracion(${data.consulta_id}, 'util')">👍 Útil</button>
-        <button type="button" onclick="registrarValoracion(${data.consulta_id}, 'parcial')">😐 Parcialmente útil</button>
-        <button type="button" onclick="registrarValoracion(${data.consulta_id}, 'no_util')">👎 No útil</button>
+        <button type="button" onclick="registrarValoracion(${id}, 'util')">👍 Útil</button>
+        <button type="button" onclick="registrarValoracion(${id}, 'parcial')">😐 Parcialmente útil</button>
+        <button type="button" onclick="registrarValoracion(${id}, 'no_util')">👎 No útil</button>
         
         <div class="reportar-box">
           <label>Reportar problema: </label>
-          <select onchange="reportarProblema(${data.consulta_id}, this.value)">
+          <select onchange="reportarProblema(${id}, this.value)">
             <option value="">-- Seleccionar observación --</option>
             <option value="incorrecta">Información incorrecta</option>
             <option value="incompleta">Información incompleta</option>
@@ -165,7 +172,7 @@ document.addEventListener('DOMContentLoaded', () => {
           </select>
         </div>
       </div>
-      <div id="valMsg_${data.consulta_id}" class="estado" style="display:none; padding:6px 10px; margin-top:8px; font-size:0.85rem;"></div>
+      <div id="valMsg_${id}" class="estado" style="display:none; padding:6px 10px; margin-top:8px; font-size:0.85rem;"></div>
     `;
 
     contenedor.innerHTML = html;
@@ -185,10 +192,11 @@ function registrarValoracion(consultaId, tipo) {
     .then(res => res.json())
     .then(data => {
       const msgBox = document.getElementById('valMsg_' + consultaId);
-      const valBox = document.getElementById('valBox_' + consultaId);
       if (msgBox) {
         const etiquetas = { 'util': 'Útil', 'parcial': 'Parcialmente útil', 'no_util': 'No útil' };
-        msgBox.textContent = '✓ Valoración registrada: ' + (etiquetas[tipo] || tipo);
+        msgBox.textContent = data.status === 'ok'
+          ? '✓ Valoración registrada: ' + (etiquetas[tipo] || tipo)
+          : 'No se pudo registrar la valoración.';
         msgBox.style.display = 'block';
       }
     });
@@ -207,7 +215,9 @@ function reportarProblema(consultaId, problema) {
     .then(data => {
       const msgBox = document.getElementById('valMsg_' + consultaId);
       if (msgBox) {
-        msgBox.textContent = '✓ Reporte registrado: ' + problema.replace(/_/g, ' ') + '. Gracias por ayudar a mejorar la base documental.';
+        msgBox.textContent = data.status === 'ok'
+          ? '✓ Reporte registrado: ' + problema.replace(/_/g, ' ') + '. Gracias por ayudar a mejorar el asistente.'
+          : 'No se pudo registrar el reporte.';
         msgBox.style.display = 'block';
       }
     });

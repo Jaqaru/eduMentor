@@ -6,7 +6,7 @@ require_once __DIR__ . '/includes/header.php';
   <section class="hero">
     <div class="hero-txt">
       <h1>Pregunta sobre tu curso y recibe respuestas con sus fuentes.</h1>
-      <p>EduMentor RAG es una plataforma web de tutoría académica fundamentada en contenidos autorizados. El asistente responde exclusivamente con el material que el docente ha cargado: separatas, diapositivas y guías.</p>
+      <p>EduMentor RAG es una plataforma web de tutoría académica fundamentada en contenidos autorizados. El asistente busca la respuesta en el material que el docente registra para cada curso (separatas, diapositivas y guías) y muestra la fuente utilizada.</p>
       
       <?php if (!estaAutenticado()): ?>
         <a class="btn" href="login.php">Ingresar a la plataforma</a>
@@ -26,7 +26,7 @@ require_once __DIR__ . '/includes/header.php';
 
   <section class="container" id="proyecto">
     <h2>¿Para qué sirve?</h2>
-    <p class="intro">Disminuye el riesgo de que la IA genere información no sustentada (alucinaciones): cada respuesta se basa estrictamente en los documentos académicos registrados por el docente y cita la fuente exacta.</p>
+    <p class="intro">Busca disminuir el riesgo de respuestas no sustentadas (alucinaciones) apoyando cada respuesta en los documentos del docente y citando la fuente. Este objetivo se evaluará experimentalmente en los siguientes avances.</p>
     
     <div class="grid">
       <article class="card">

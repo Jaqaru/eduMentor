@@ -1,28 +1,53 @@
--- Diseño y datos iniciales de base de datos EduMentor RAG
+-- =====================================================================
+-- EduMentor RAG - Script de base de datos (versión 2, tras observaciones)
 -- Grupo 03 - Aplicaciones Distribuidas I - UNS
+--
+-- Cambios respecto a la versión 1:
+--   * Tablas nuevas (2): estudiante_curso y pregunta_opciones.
+--   * usuarios.rol: se retira el valor 'admin' (solo docente y estudiante).
+--   * cursos.codigo: ahora es UNIQUE.
+--   * cursos.eliminado_en: un curso con consultas se archiva (eliminación
+--     lógica); uno sin consultas se elimina físicamente desde la aplicación.
+--   * materiales.eliminado_en: eliminación lógica (conserva la trazabilidad).
+--   * consulta_fuentes: FK a fragmentos con RESTRICT y columnas puntaje/posicion.
+--   * consultas: columnas de registro experimental (modalidad, parámetros,
+--     tiempo_ms, abstencion, es_experimento).
+--   * preguntas_banco: se eliminan opcion_correcta y opciones_incorrectas
+--     (pasan a pregunta_opciones -> cumple 1FN).
+--   * estudiante_curso guarda el resumen de evaluación (intentos, última y
+--     mejor nota) para el seguimiento del estudiante.
+--
+-- El script es autocontenido: se ejecuta completo sobre un servidor MySQL
+-- sin errores de integridad referencial.
+-- =====================================================================
+
 CREATE DATABASE IF NOT EXISTS edumentor CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE edumentor;
 
--- 1. Tabla de Usuarios y Roles
+SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS pregunta_opciones;
+DROP TABLE IF EXISTS preguntas_banco;
 DROP TABLE IF EXISTS valoraciones;
 DROP TABLE IF EXISTS consulta_fuentes;
 DROP TABLE IF EXISTS consultas;
-DROP TABLE IF EXISTS preguntas_banco;
 DROP TABLE IF EXISTS fragmentos;
 DROP TABLE IF EXISTS materiales;
+DROP TABLE IF EXISTS estudiante_curso;
 DROP TABLE IF EXISTS cursos;
 DROP TABLE IF EXISTS usuarios;
+SET FOREIGN_KEY_CHECKS = 1;
 
+-- 1. Usuarios y roles
 CREATE TABLE usuarios (
   id INT AUTO_INCREMENT PRIMARY KEY,
   nombre VARCHAR(100) NOT NULL,
   correo VARCHAR(100) NOT NULL UNIQUE,
-  clave VARCHAR(255) NOT NULL,
-  rol ENUM('docente','estudiante','admin') NOT NULL DEFAULT 'estudiante',
+  clave VARCHAR(255) NOT NULL COMMENT 'Hash bcrypt de la contraseña',
+  rol ENUM('docente','estudiante') NOT NULL DEFAULT 'estudiante',
   creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- 2. Tabla de Cursos
+-- 2. Cursos
 CREATE TABLE cursos (
   id INT AUTO_INCREMENT PRIMARY KEY,
   docente_id INT NOT NULL,
@@ -30,10 +55,28 @@ CREATE TABLE cursos (
   nombre VARCHAR(120) NOT NULL,
   ciclo TINYINT,
   descripcion TEXT,
+  eliminado_en DATETIME NULL COMMENT 'Curso archivado: NULL = activo',
+  UNIQUE KEY uq_cursos_codigo (codigo),
   FOREIGN KEY (docente_id) REFERENCES usuarios(id) ON DELETE CASCADE
 );
 
--- 3. Tabla de Materiales Académicos Autorizados
+-- 3. Estudiantes asignados a cada curso (NUEVA)
+--    Define qué cursos puede consultar cada estudiante y guarda el resumen
+--    de su desempeño en las evaluaciones del curso.
+CREATE TABLE estudiante_curso (
+  estudiante_id INT NOT NULL,
+  curso_id INT NOT NULL,
+  asignado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  intentos INT NOT NULL DEFAULT 0,
+  ultima_nota DECIMAL(4,1) NULL,
+  mejor_nota DECIMAL(4,1) NULL,
+  ultimo_intento_en DATETIME NULL,
+  PRIMARY KEY (estudiante_id, curso_id),
+  FOREIGN KEY (estudiante_id) REFERENCES usuarios(id) ON DELETE CASCADE,
+  FOREIGN KEY (curso_id) REFERENCES cursos(id) ON DELETE CASCADE
+);
+
+-- 4. Materiales académicos autorizados
 CREATE TABLE materiales (
   id INT AUTO_INCREMENT PRIMARY KEY,
   curso_id INT NOT NULL,
@@ -42,10 +85,11 @@ CREATE TABLE materiales (
   tipo VARCHAR(50) DEFAULT 'Separata',
   archivo VARCHAR(255) NOT NULL,
   creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  eliminado_en DATETIME NULL COMMENT 'Eliminación lógica: NULL = activo',
   FOREIGN KEY (curso_id) REFERENCES cursos(id) ON DELETE CASCADE
 );
 
--- 4. Tabla de Fragmentos Procesados (Base de Conocimiento RAG)
+-- 5. Fragmentos (base de conocimiento del asistente)
 CREATE TABLE fragmentos (
   id INT AUTO_INCREMENT PRIMARY KEY,
   material_id INT NOT NULL,
@@ -55,28 +99,41 @@ CREATE TABLE fragmentos (
   FOREIGN KEY (material_id) REFERENCES materiales(id) ON DELETE CASCADE
 );
 
--- 5. Tabla de Consultas Académicas al Asistente
+-- 6. Consultas al asistente (con registro experimental)
 CREATE TABLE consultas (
   id INT AUTO_INCREMENT PRIMARY KEY,
   estudiante_id INT NOT NULL,
   curso_id INT NOT NULL,
   pregunta TEXT NOT NULL,
   respuesta TEXT,
+  modalidad ENUM('palabras_clave','llm_base','rag') NOT NULL DEFAULT 'palabras_clave',
+  modelo VARCHAR(80) NULL COMMENT 'Modelo de lenguaje usado (NULL en palabras_clave)',
+  temperatura DECIMAL(3,2) NULL,
+  max_tokens INT NULL,
+  top_k TINYINT NULL COMMENT 'Fragmentos recuperados como máximo',
+  umbral DECIMAL(4,2) NULL COMMENT 'Umbral mínimo de coincidencia',
+  tiempo_ms INT NULL COMMENT 'Tiempo de procesamiento en milisegundos',
+  abstencion TINYINT(1) NOT NULL DEFAULT 0 COMMENT '1 = el sistema respondió que no hay información',
+  es_experimento TINYINT(1) NOT NULL DEFAULT 0 COMMENT '1 = consulta del conjunto de prueba',
   creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (estudiante_id) REFERENCES usuarios(id) ON DELETE CASCADE,
   FOREIGN KEY (curso_id) REFERENCES cursos(id) ON DELETE CASCADE
 );
 
--- 6. Tabla de Asociación de Fuentes Recuperadas por Consulta
+-- 7. Fuentes usadas en cada consulta (N:M)
+--    RESTRICT hacia fragmentos: un fragmento citado no puede borrarse,
+--    así se conserva la trazabilidad histórica de las respuestas.
 CREATE TABLE consulta_fuentes (
   consulta_id INT NOT NULL,
   fragmento_id INT NOT NULL,
+  puntaje DECIMAL(6,2) NULL COMMENT 'Puntaje de relevancia en la recuperación',
+  posicion TINYINT NULL COMMENT 'Orden del fragmento en el ranking',
   PRIMARY KEY (consulta_id, fragmento_id),
   FOREIGN KEY (consulta_id) REFERENCES consultas(id) ON DELETE CASCADE,
-  FOREIGN KEY (fragmento_id) REFERENCES fragmentos(id) ON DELETE CASCADE
+  FOREIGN KEY (fragmento_id) REFERENCES fragmentos(id) ON DELETE RESTRICT
 );
 
--- 7. Tabla de Valoraciones y Reportes de Calidad
+-- 8. Valoraciones y reportes de calidad
 CREATE TABLE valoraciones (
   id INT AUTO_INCREMENT PRIMARY KEY,
   consulta_id INT NOT NULL,
@@ -87,40 +144,53 @@ CREATE TABLE valoraciones (
   FOREIGN KEY (consulta_id) REFERENCES consultas(id) ON DELETE CASCADE
 );
 
--- 8. Tabla de Banco de Preguntas para Evaluaciones
+-- 9. Banco de preguntas
 CREATE TABLE preguntas_banco (
   id INT AUTO_INCREMENT PRIMARY KEY,
   curso_id INT NOT NULL,
   enunciado TEXT NOT NULL,
-  opcion_correcta VARCHAR(255) NOT NULL,
-  opciones_incorrectas TEXT NOT NULL,
   explicacion TEXT NULL,
   FOREIGN KEY (curso_id) REFERENCES cursos(id) ON DELETE CASCADE
 );
 
--- ========================================================
--- DATOS DE DEMOSTRACIÓN Y PRUEBA (SEEDS)
--- ========================================================
+-- 10. Alternativas de cada pregunta (NUEVA, cumple 1FN)
+CREATE TABLE pregunta_opciones (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  pregunta_id INT NOT NULL,
+  texto VARCHAR(255) NOT NULL,
+  es_correcta TINYINT(1) NOT NULL DEFAULT 0,
+  orden TINYINT NOT NULL DEFAULT 1,
+  FOREIGN KEY (pregunta_id) REFERENCES preguntas_banco(id) ON DELETE CASCADE
+);
 
--- Usuarios de demostración (claves hasheadas con bcrypt)
--- Credenciales de prueba: docente@uns.edu.pe / docente123  |  estudiante@uns.edu.pe / estudiante123
+-- =====================================================================
+-- DATOS DE PRUEBA (sintéticos, no corresponden a personas reales)
+-- Contraseñas: docentes -> docente123 | estudiantes -> estudiante123
+-- =====================================================================
+
 INSERT INTO usuarios (id, nombre, correo, clave, rol) VALUES
-(1, 'Docente Demo', 'docente@uns.edu.pe', '$2y$10$ky5FymM/XVOrAa2IymMWyu2Y6rYebRve3.HRKTkIntDyH.UHYRLZW', 'docente'),
-(2, 'Estudiante Demo', 'estudiante@uns.edu.pe', '$2y$10$D7lcU2z9YhDIIuDP1IL66.18xS8irEaCeIUO0vQSmQLDzDjtgCryy', 'estudiante');
+(1, 'Docente Demo',       'docente@uns.edu.pe',     '$2y$10$ky5FymM/XVOrAa2IymMWyu2Y6rYebRve3.HRKTkIntDyH.UHYRLZW', 'docente'),
+(2, 'Estudiante Demo',    'estudiante@uns.edu.pe',  '$2y$10$D7lcU2z9YhDIIuDP1IL66.18xS8irEaCeIUO0vQSmQLDzDjtgCryy', 'estudiante'),
+(3, 'Docente Demo 2',     'docente2@uns.edu.pe',    '$2y$10$ky5FymM/XVOrAa2IymMWyu2Y6rYebRve3.HRKTkIntDyH.UHYRLZW', 'docente'),
+(4, 'Estudiante Demo 2',  'estudiante2@uns.edu.pe', '$2y$10$D7lcU2z9YhDIIuDP1IL66.18xS8irEaCeIUO0vQSmQLDzDjtgCryy', 'estudiante');
 
--- Cursos registrados
 INSERT INTO cursos (id, docente_id, codigo, nombre, ciclo, descripcion) VALUES
 (1, 1, '101234', 'Aplicaciones Distribuidas I', 6, 'Arquitecturas cliente-servidor, sistemas distribuidos, patrón MVC, API REST y servicios web.'),
 (2, 1, '101235', 'Base de Datos II', 6, 'Optimización de consultas SQL, modelado relacional, normalización, transacciones ACID y NoSQL.'),
-(3, 1, '101236', 'Ingeniería de Software', 6, 'Metodologías ágiles Scrum, requerimientos de software, pruebas unitarias y calidad.');
+(3, 3, '101236', 'Ingeniería de Software', 6, 'Metodologías ágiles Scrum, requerimientos de software, pruebas unitarias y calidad.');
 
--- Materiales autorizados
+-- Estudiante Demo: cursos 1 y 2 | Estudiante Demo 2: solo curso 3
+INSERT INTO estudiante_curso (estudiante_id, curso_id, intentos, ultima_nota, mejor_nota, ultimo_intento_en) VALUES
+(2, 1, 2, 13.3, 13.3, '2026-11-20 10:15:00'),
+(2, 2, 0, NULL, NULL, NULL),
+(4, 3, 0, NULL, NULL, NULL);
+
+-- Los archivos físicos de estos materiales de ejemplo no se incluyen en uploads/
 INSERT INTO materiales (id, curso_id, titulo, unidad, tipo, archivo) VALUES
 (1, 1, 'Separata Unidad 1: Fundamentos de Arquitecturas Distribuidas', 'Unidad 1', 'Separata', 'separata_u1_sistemas_distribuidos.pdf'),
 (2, 1, 'Diapositivas Unidad 2: Patrón MVC y APIs REST con PHP', 'Unidad 2', 'Diapositivas', 'diapositivas_u2_mvc_api_rest.pdf'),
 (3, 2, 'Guía de Laboratorio: Normalización y Modelado ER', 'Unidad 1', 'Guía', 'guia_lab_bd2_modelado.pdf');
 
--- Fragmentos de conocimiento para RAG
 INSERT INTO fragmentos (id, material_id, pagina, texto) VALUES
 (1, 1, 4, 'En la arquitectura cliente-servidor, un nodo central atiende solicitudes. En contraste, una arquitectura distribuida reparte la computación, el almacenamiento y la coordinación entre múltiples nodos que cooperan a través de una red sin un único punto de fallo.'),
 (2, 1, 8, 'Las ventajas clave de las aplicaciones distribuidas incluyen alta disponibilidad, tolerancia a fallos y escalabilidad horizontal, permitiendo agregar más máquinas conforme crece la demanda del sistema.'),
@@ -128,24 +198,51 @@ INSERT INTO fragmentos (id, material_id, pagina, texto) VALUES
 (4, 2, 12, 'Una API REST utiliza métodos HTTP estándar (GET, POST, PUT, DELETE) e intercambia datos en formato JSON de forma desacoplada y sin estado entre clientes web, móviles y el servidor.'),
 (5, 3, 2, 'La normalización de bases de datos minimiza la redundancia y evita anomalías de inserción, actualización y borrado mediante las formas normales 1FN, 2FN y 3FN.');
 
--- Consultas de prueba
-INSERT INTO consultas (id, estudiante_id, curso_id, pregunta, respuesta) VALUES
-(1, 2, 1, '¿Cuál es la diferencia entre arquitectura cliente-servidor y arquitectura distribuida?', 'En la cliente-servidor, un servidor central atiende a los clientes. En la distribuida, los componentes se reparten en varios nodos que cooperan a través de una red sin depender de un único punto de fallo.'),
-(2, 2, 1, '¿Para qué sirve el patrón MVC?', 'El patrón MVC organiza la aplicación separando los datos y reglas de negocio (Modelo), la interfaz de usuario (Vista) y la lógica de control que atiende las solicitudes (Controlador).');
+INSERT INTO consultas (id, estudiante_id, curso_id, pregunta, respuesta, modalidad, top_k, umbral, tiempo_ms, abstencion, es_experimento) VALUES
+(1, 2, 1, '¿Cuál es la diferencia entre arquitectura cliente-servidor y arquitectura distribuida?', 'De acuerdo con el material oficial del curso (Unidad 1): En la arquitectura cliente-servidor, un nodo central atiende solicitudes. En contraste, una arquitectura distribuida reparte la computación, el almacenamiento y la coordinación entre múltiples nodos que cooperan a través de una red sin un único punto de fallo.', 'palabras_clave', 1, 0.50, 12, 0, 0),
+(2, 2, 1, '¿Para qué sirve el patrón MVC?', 'De acuerdo con el material oficial del curso (Unidad 2): El patrón Modelo-Vista-Controlador (MVC) separa la aplicación en tres capas: el Modelo gestiona los datos y reglas de negocio, la Vista presenta la interfaz al usuario, y el Controlador coordina el flujo entre ambos procesando las peticiones HTTP.', 'palabras_clave', 1, 0.50, 9, 0, 0),
+(3, 2, 1, '¿Qué es Kubernetes?', 'No se encontró información suficiente en los materiales académicos autorizados para Aplicaciones Distribuidas I.', 'palabras_clave', 1, 0.50, 7, 1, 0);
 
--- Fuentes asociadas
-INSERT INTO consulta_fuentes (consulta_id, fragmento_id) VALUES
-(1, 1),
-(2, 3);
+INSERT INTO consulta_fuentes (consulta_id, fragmento_id, puntaje, posicion) VALUES
+(1, 1, 3.00, 1),
+(2, 3, 2.00, 1);
 
--- Valoraciones
 INSERT INTO valoraciones (id, consulta_id, utilidad, reporte) VALUES
 (1, 1, 'util', NULL),
-(2, 2, 'util', NULL);
+(2, 2, 'util', NULL),
+(3, 3, 'parcial', 'incompleta');
 
--- Banco de preguntas
-INSERT INTO preguntas_banco (id, curso_id, enunciado, opcion_correcta, opciones_incorrectas, explicacion) VALUES
-(1, 1, '¿Cuál es la característica principal de una arquitectura distribuida?', 'Los componentes y el cómputo se reparten en múltiples nodos interconectados.', 'Todo el procesamiento se concentra en una sola máquina sin conexión a red.||No utiliza protocolos de comunicación estándares.||Solo puede ejecutarse en dispositivos móviles.', 'Fuente: Separata Unidad 1 (pág. 4).'),
-(2, 1, 'En el patrón MVC, ¿qué componente es responsable de gestionar las reglas del negocio y datos?', 'El Modelo', 'La Vista||El Controlador||El Router HTTP', 'Fuente: Diapositivas Unidad 2 (pág. 3).'),
-(3, 1, '¿Qué formato estándar de datos se utiliza usualmente en una API REST?', 'JSON (JavaScript Object Notation)', 'Binario no estructurado||Archivos INI planos||Imágenes comprimidas', 'Fuente: Diapositivas Unidad 2 (pág. 12).'),
-(4, 2, '¿Cuál es el beneficio primordial de la normalización de bases de datos relacionales?', 'Minimizar la redundancia y prevenir anomalías de actualización.', 'Hacer que la base de datos ocupe más espacio de disco.||Eliminar todas las claves foráneas de las tablas.||Prohibir el uso de consultas SQL SELECT.', 'Fuente: Guía de Laboratorio (pág. 2).');
+INSERT INTO preguntas_banco (id, curso_id, enunciado, explicacion) VALUES
+(1, 1, '¿Cuál es la característica principal de una arquitectura distribuida?', 'Fuente: Separata Unidad 1 (pág. 4).'),
+(2, 1, 'En el patrón MVC, ¿qué componente es responsable de gestionar las reglas del negocio y datos?', 'Fuente: Diapositivas Unidad 2 (pág. 3).'),
+(3, 1, '¿Qué formato estándar de datos se utiliza usualmente en una API REST?', 'Fuente: Diapositivas Unidad 2 (pág. 12).');
+
+INSERT INTO pregunta_opciones (pregunta_id, texto, es_correcta, orden) VALUES
+(1, 'Los componentes y el cómputo se reparten en múltiples nodos interconectados.', 1, 1),
+(1, 'Todo el procesamiento se concentra en una sola máquina sin conexión a red.', 0, 2),
+(1, 'No utiliza protocolos de comunicación estándares.', 0, 3),
+(1, 'Solo puede ejecutarse en dispositivos móviles.', 0, 4),
+(2, 'El Modelo', 1, 1),
+(2, 'La Vista', 0, 2),
+(2, 'El Controlador', 0, 3),
+(2, 'El Router HTTP', 0, 4),
+(3, 'JSON (JavaScript Object Notation)', 1, 1),
+(3, 'Binario no estructurado', 0, 2),
+(3, 'Archivos INI planos', 0, 3),
+(3, 'Imágenes comprimidas', 0, 4);
+
+-- =====================================================================
+-- CONSULTAS DE VERIFICACIÓN (para las evidencias del informe)
+-- =====================================================================
+-- SHOW TABLES;
+-- SELECT 'usuarios' AS tabla, COUNT(*) AS registros FROM usuarios
+-- UNION ALL SELECT 'cursos', COUNT(*) FROM cursos
+-- UNION ALL SELECT 'estudiante_curso', COUNT(*) FROM estudiante_curso
+-- UNION ALL SELECT 'materiales', COUNT(*) FROM materiales
+-- UNION ALL SELECT 'fragmentos', COUNT(*) FROM fragmentos
+-- UNION ALL SELECT 'consultas', COUNT(*) FROM consultas
+-- UNION ALL SELECT 'consulta_fuentes', COUNT(*) FROM consulta_fuentes
+-- UNION ALL SELECT 'valoraciones', COUNT(*) FROM valoraciones
+-- UNION ALL SELECT 'preguntas_banco', COUNT(*) FROM preguntas_banco
+-- UNION ALL SELECT 'pregunta_opciones', COUNT(*) FROM pregunta_opciones;
+-- Esperado: 4, 3, 3, 3, 5, 3, 2, 3, 3, 12

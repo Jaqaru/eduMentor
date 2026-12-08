@@ -40,6 +40,7 @@ $paginaActual = basename($_SERVER['PHP_SELF']);
       <a href="dashboard.php" class="<?php echo ($paginaActual === 'dashboard.php') ? 'activo' : ''; ?>">Mi panel</a>
       <a href="cursos.php" class="<?php echo (in_array($paginaActual, ['cursos.php', 'registrar_curso.php'])) ? 'activo' : ''; ?>">Mis cursos</a>
       <a href="materiales.php" class="<?php echo ($paginaActual === 'materiales.php') ? 'activo' : ''; ?>">Material académico</a>
+      <a href="estudiantes.php" class="<?php echo ($paginaActual === 'estudiantes.php') ? 'activo' : ''; ?>">Estudiantes</a>
       <a href="historial.php" class="<?php echo ($paginaActual === 'historial.php') ? 'activo' : ''; ?>">Consultas</a>
       <a href="evaluaciones.php" class="<?php echo ($paginaActual === 'evaluaciones.php') ? 'activo' : ''; ?>">Banco preguntas</a>
       <a href="estadisticas.php" class="<?php echo ($paginaActual === 'estadisticas.php') ? 'activo' : ''; ?>">Estadísticas</a>

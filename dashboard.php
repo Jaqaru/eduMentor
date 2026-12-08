@@ -6,8 +6,8 @@ require_once __DIR__ . '/backend/datos.php';
 protegerPagina();
 
 $usuario = obtenerUsuarioActual();
-$stats = obtenerEstadisticas();
-$cursos = obtenerCursos();
+$cursos = obtenerCursosDeUsuario($usuario);
+$stats = obtenerEstadisticas(esDocente() ? idsCursos($cursos) : []);
 
 $tituloPagina = "Mi panel";
 require_once __DIR__ . '/includes/header.php';
@@ -61,9 +61,18 @@ require_once __DIR__ . '/includes/header.php';
       <!-- 2. Material Académico y Procesamiento RAG -->
       <article class="card">
         <h3>2. Material Académico</h3>
-        <p>Carga separatas, diapositivas y guías. El sistema procesa los documentos en fragmentos para alimentar el asistente RAG.</p>
+        <p>Carga separatas, diapositivas y guías. Su contenido se divide en fragmentos que el asistente usa como base de conocimiento.</p>
         <div style="margin-top: 15px;">
           <a class="btn btn-sm" href="materiales.php">Cargar y gestionar materiales</a>
+        </div>
+      </article>
+
+      <!-- Estudiantes por curso -->
+      <article class="card">
+        <h3>Estudiantes por Curso</h3>
+        <p>Asigna a los estudiantes que pueden consultar el material, el asistente y las evaluaciones de cada curso.</p>
+        <div style="margin-top: 15px;">
+          <a class="btn btn-sm" href="estudiantes.php">Gestionar estudiantes (<?php echo $stats['total_estudiantes']; ?>)</a>
         </div>
       </article>
 
@@ -96,9 +105,9 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 
   <?php else: ?>
-    <!-- 
+    <!-- ==========================================
          PANEL FUNCIONAL PARA EL ESTUDIANTE
-          -->
+         ========================================== -->
     <div class="grid">
       <!-- 1. Asistente RAG -->
       <a class="card card-link" href="asistente.php" aria-label="Abrir el asistente RAG">
@@ -109,7 +118,7 @@ require_once __DIR__ . '/includes/header.php';
           <span class="b-linea b-izq corta"></span>
           <span class="b-input"></span>
         </div>
-        <p>Formula preguntas en lenguaje natural sobre tus asignaturas y recibe respuestas basadas exclusivamente en el material del docente con citas exactas.</p>
+        <p>Formula preguntas en lenguaje natural sobre tus asignaturas y recibe el fragmento del material del docente que responde tu duda, con su fuente.</p>
         <span class="btn">Abrir chat de tutoría &raquo;</span>
       </a>
 

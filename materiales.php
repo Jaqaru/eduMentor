@@ -5,62 +5,62 @@ require_once __DIR__ . '/backend/datos.php';
 protegerPagina();
 
 $usuario = obtenerUsuarioActual();
-$cursos = obtenerCursos();
+$cursos = obtenerCursosDeUsuario($usuario);
+$cursoIds = idsCursos($cursos);
 $cursoFiltroId = isset($_GET['curso_id']) ? (int)$_GET['curso_id'] : 0;
 
 $mensajeExito = '';
 $error = '';
 
-// Eliminar material (solo docente)
+// Eliminar material (solo docente del curso). Es una eliminación lógica.
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && esDocente() && ($_POST['accion'] ?? '') === 'eliminar') {
-    if (eliminarMaterial((int)($_POST['material_id'] ?? 0))) {
-        $mensajeExito = 'Material eliminado correctamente.';
+    if (eliminarMaterial((int)($_POST['material_id'] ?? 0), $cursoIds)) {
+        $mensajeExito = 'Material retirado. Ya no se usará en el asistente, pero se conserva para el historial de consultas.';
     } else {
-        $error = 'No se encontró el material a eliminar.';
+        $error = 'No se encontró el material o no pertenece a tus cursos.';
     }
-// Procesar carga de documento por parte del docente
-} elseif (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST' && esDocente()) {
-    $curso_id = isset($_POST['curso_id']) ? (int)$_POST['curso_id'] : 0;
-    $titulo   = isset($_POST['titulo']) ? trim($_POST['titulo']) : '';
-    $tipo     = isset($_POST['tipo']) ? trim($_POST['tipo']) : 'Separata';
-    $unidad   = isset($_POST['unidad']) ? trim($_POST['unidad']) : 'Unidad 1';
-    $resumen  = isset($_POST['resumen']) ? trim($_POST['resumen']) : '';
-    
-    // Subir archivo real
-    $archivoNombre = '';
-    $errorArchivo = '';
+// Carga de documento por parte del docente
+} elseif ($_SERVER['REQUEST_METHOD'] === 'POST' && esDocente()) {
+    $curso_id = (int)($_POST['curso_id'] ?? 0);
+    $titulo   = trim($_POST['titulo'] ?? '');
+    $tipo     = trim($_POST['tipo'] ?? 'Separata');
+    $unidad   = trim($_POST['unidad'] ?? 'Unidad 1');
+    $contenido = trim($_POST['contenido'] ?? '');
 
-    if (empty($_FILES['archivo']['name'])) {
-        $errorArchivo = 'Selecciona un archivo PDF o DOCX.';
+    if ($curso_id <= 0 || $titulo === '' || $contenido === '') {
+        $error = 'Selecciona un curso, escribe el título y pega el contenido textual del documento.';
+    } elseif (!in_array($curso_id, $cursoIds, true)) {
+        $error = 'Solo puedes cargar material en los cursos que dictas.';
+    } elseif (empty($_FILES['archivo']['name'])) {
+        $error = 'Selecciona un archivo PDF o DOCX.';
     } elseif ($_FILES['archivo']['error'] !== UPLOAD_ERR_OK) {
-        $errorArchivo = 'No se pudo subir el archivo (código ' . $_FILES['archivo']['error'] . ').';
+        $error = 'No se pudo subir el archivo (código ' . (int)$_FILES['archivo']['error'] . ').';
     } else {
         $ext = strtolower(pathinfo($_FILES['archivo']['name'], PATHINFO_EXTENSION));
-        if (!in_array($ext, ['pdf', 'docx'], true)) {
-            $errorArchivo = 'Solo se permiten archivos PDF o DOCX.';
+        $mime = (new finfo(FILEINFO_MIME_TYPE))->file($_FILES['archivo']['tmp_name']);
+        // Se valida la extensión y también el tipo real del contenido
+        $mimesOk = [
+            'pdf'  => ['application/pdf'],
+            'docx' => ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/zip', 'application/octet-stream'],
+        ];
+        if (!isset($mimesOk[$ext]) || !in_array($mime, $mimesOk[$ext], true)) {
+            $error = 'Solo se permiten archivos PDF o DOCX.';
         } elseif ($_FILES['archivo']['size'] > 10 * 1024 * 1024) {
-            $errorArchivo = 'El archivo supera los 10 MB.';
+            $error = 'El archivo supera los 10 MB.';
         } else {
             $original = preg_replace('/[^A-Za-z0-9._-]/', '_', basename($_FILES['archivo']['name']));
             $archivoNombre = uniqid() . '_' . $original;
             if (!move_uploaded_file($_FILES['archivo']['tmp_name'], __DIR__ . '/uploads/' . $archivoNombre)) {
-                $errorArchivo = 'No se pudo guardar el archivo en el servidor.';
-                $archivoNombre = '';
+                $error = 'No se pudo guardar el archivo en el servidor.';
+            } else {
+                guardarMaterial($curso_id, $titulo, $unidad, $tipo, $archivoNombre, $contenido);
+                $mensajeExito = "Documento '{$titulo}' registrado y dividido en fragmentos.";
             }
         }
     }
-
-    if ($curso_id <= 0 || empty($titulo)) {
-        $error = 'Por favor selecciona un curso y escribe el título del material.';
-    } elseif ($errorArchivo !== '') {
-        $error = $errorArchivo;
-    } else {
-        guardarMaterial($curso_id, $titulo, $unidad, $tipo, $archivoNombre, $resumen);
-        $mensajeExito = "Documento '{$titulo}' cargado correctamente y fragmentado para la base de conocimiento.";
-    }
 }
 
-$materiales = obtenerMateriales($cursoFiltroId > 0 ? $cursoFiltroId : null);
+$materiales = obtenerMateriales($cursoIds, $cursoFiltroId);
 
 $tituloPagina = "Material Académico";
 require_once __DIR__ . '/includes/header.php';
@@ -69,7 +69,7 @@ require_once __DIR__ . '/includes/header.php';
   <div class="acciones-top">
     <div>
       <h2>Material Académico Autorizado</h2>
-      <p class="intro">Documentos oficiales (separatas, diapositivas y guías) procesados para alimentar la base de conocimiento del asistente RAG.</p>
+      <p class="intro">Documentos (separatas, diapositivas y guías) que el docente registra como base de conocimiento del asistente.</p>
     </div>
     <div>
       <form method="GET" action="materiales.php" style="display: flex; gap: 8px; align-items: center;">
@@ -77,7 +77,7 @@ require_once __DIR__ . '/includes/header.php';
         <select name="curso_id" id="filtroCurso" class="input-control" style="width: auto;" onchange="this.form.submit()">
           <option value="0">Todos los cursos</option>
           <?php foreach ($cursos as $c): ?>
-            <option value="<?php echo $c['id']; ?>" <?php echo ($cursoFiltroId === $c['id']) ? 'selected' : ''; ?>>
+            <option value="<?php echo $c['id']; ?>" <?php echo ($cursoFiltroId === (int)$c['id']) ? 'selected' : ''; ?>>
               <?php echo htmlspecialchars($c['nombre']); ?>
             </option>
           <?php endforeach; ?>
@@ -98,7 +98,7 @@ require_once __DIR__ . '/includes/header.php';
     <!-- Formulario para cargar y procesar documentos (Solo Docente) -->
     <section class="card" style="margin-bottom: 30px;">
       <h3>+ Cargar y Procesar Nuevo Material de Estudio</h3>
-      <p style="font-size: 0.9rem; color: #555; margin-bottom: 15px;">Al cargar el documento, el sistema extrae automáticamente sus fragmentos y páginas para permitir la búsqueda semántica y recuperación de fuentes.</p>
+      <p class="alerta" style="font-size: 0.9rem; margin-bottom: 15px;"><strong>Prototipo (Hito 1):</strong> la extracción automática del texto de archivos PDF y DOCX todavía no está implementada. Por ahora el contenido se pega manualmente y cada párrafo se guarda como un fragmento numerado.</p>
       
       <form action="materiales.php" method="POST" class="form" enctype="multipart/form-data">
         <div class="grid" style="margin-bottom: 0;">
@@ -107,7 +107,7 @@ require_once __DIR__ . '/includes/header.php';
             <select name="curso_id" id="curso_id" class="input-control" required>
               <option value="">-- Seleccionar curso --</option>
               <?php foreach ($cursos as $c): ?>
-                <option value="<?php echo $c['id']; ?>" <?php echo ($cursoFiltroId === $c['id']) ? 'selected' : ''; ?>>
+                <option value="<?php echo $c['id']; ?>" <?php echo ($cursoFiltroId === (int)$c['id']) ? 'selected' : ''; ?>>
                   <?php echo htmlspecialchars($c['nombre']); ?> (Ciclo <?php echo $c['ciclo']; ?>)
                 </option>
               <?php endforeach; ?>
@@ -147,12 +147,12 @@ require_once __DIR__ . '/includes/header.php';
         </div>
 
         <div class="form-group">
-          <label for="resumen">Contenido textual del documento (para indexación y fragmentación RAG)</label>
-          <textarea class="input-control" id="resumen" name="resumen" rows="3" placeholder="Pega aquí párrafos o texto del documento. Cada párrafo formará un fragmento indexado con su número de página en la base de conocimiento..."></textarea>
-          <small style="color: #666;">EduMentor dividirá este texto en fragmentos con páginas para que el asistente pueda citarlo con precisión.</small>
+          <label for="contenido">Contenido textual del documento (ingreso manual)</label>
+          <textarea class="input-control" id="contenido" name="contenido" rows="4" required placeholder="Pega aquí el texto del documento. Separa los párrafos con una línea en blanco: cada párrafo será un fragmento."></textarea>
+          <small style="color: #666;">El número de cada fragmento es correlativo y aún no corresponde a la página real del archivo.</small>
         </div>
 
-        <button type="submit" class="btn">Procesar y agregar a la base de conocimiento</button>
+        <button type="submit" class="btn">Registrar material</button>
       </form>
     </section>
   <?php endif; ?>
@@ -176,13 +176,10 @@ require_once __DIR__ . '/includes/header.php';
           </tr>
         </thead>
         <tbody>
-          <?php foreach ($materiales as $m): 
-            $cursoObj = obtenerCursoPorId($m['curso_id']);
-            $frags = obtenerFragmentosPorMaterial($m['id']);
-          ?>
+          <?php foreach ($materiales as $m): ?>
             <tr>
               <td><strong><?php echo htmlspecialchars($m['titulo']); ?></strong></td>
-              <td><?php echo $cursoObj ? htmlspecialchars($cursoObj['nombre']) : 'General'; ?></td>
+              <td><?php echo htmlspecialchars($m['curso_nombre']); ?></td>
               <td><span class="badge badge-azul"><?php echo htmlspecialchars($m['tipo']); ?></span></td>
               <td><span class="badge badge-verde"><?php echo htmlspecialchars($m['unidad']); ?></span></td>
               <td>
@@ -192,17 +189,17 @@ require_once __DIR__ . '/includes/header.php';
                   <code><?php echo htmlspecialchars($m['archivo']); ?></code> <small>(sin archivo)</small>
                 <?php endif; ?>
               </td>
-              <td><span class="badge badge-verde"><?php echo count($frags); ?> fragmentos</span></td>
+              <td><span class="badge badge-verde"><?php echo (int)$m['num_fragmentos']; ?> fragmentos</span></td>
               <td>
-                <button type="button" class="btn btn-sec btn-sm" onclick="verFragmentos(<?php echo $m['id']; ?>, '<?php echo addslashes(htmlspecialchars($m['titulo'])); ?>')">
+                <button type="button" class="btn btn-sec btn-sm" data-id="<?php echo (int)$m['id']; ?>" data-titulo="<?php echo htmlspecialchars($m['titulo']); ?>" onclick="verFragmentos(this.dataset.id, this.dataset.titulo)">
                   Ver fragmentos
                 </button>
                 <?php if (esDocente()): ?>
                   <form method="POST" action="materiales.php" style="display:inline"
-                        onsubmit="return confirm('¿Eliminar este material y sus fragmentos?');">
+                        onsubmit="return confirm('¿Retirar este material? Dejará de usarse en el asistente.');">
                     <input type="hidden" name="accion" value="eliminar">
                     <input type="hidden" name="material_id" value="<?php echo $m['id']; ?>">
-                    <button type="submit" class="btn btn-sm" style="background:#c0392b;">Eliminar</button>
+                    <button type="submit" class="btn btn-sm" style="background:#c0392b;">Retirar</button>
                   </form>
                 <?php endif; ?>
               </td>
@@ -232,7 +229,7 @@ function verFragmentos(materialId, titulo) {
   const modalTitulo = document.getElementById('modalTitulo');
   const modalContenido = document.getElementById('modalContenido');
   
-  modalTitulo.textContent = 'Fragmentos extraídos de: ' + titulo;
+  modalTitulo.textContent = 'Fragmentos de: ' + titulo;
   modalContenido.innerHTML = '<p>Cargando fragmentos indexados...</p>';
   modal.style.display = 'block';
   modal.scrollIntoView({ behavior: 'smooth' });
@@ -240,19 +237,22 @@ function verFragmentos(materialId, titulo) {
   fetch('backend/api.php?action=fragmentos&material_id=' + materialId)
     .then(res => res.json())
     .then(data => {
+      modalContenido.innerHTML = '';
       if (data.fragmentos && data.fragmentos.length > 0) {
-        let html = '';
         data.fragmentos.forEach((f, idx) => {
-          html += `
-            <div class="fuente-box" style="margin-bottom: 12px;">
-              <strong>Fragmento #${idx + 1} &middot; Página ${f.pagina}</strong>
-              <span class="fuente-texto">${f.texto}</span>
-            </div>
-          `;
+          const box = document.createElement('div');
+          box.className = 'fuente-box';
+          box.style.marginBottom = '12px';
+          const cab = document.createElement('strong');
+          cab.textContent = 'Fragmento #' + (idx + 1);
+          const texto = document.createElement('span');
+          texto.className = 'fuente-texto';
+          texto.textContent = f.texto;
+          box.append(cab, texto);
+          modalContenido.appendChild(box);
         });
-        modalContenido.innerHTML = html;
       } else {
-        modalContenido.innerHTML = '<p class="nota">Este documento no tiene fragmentos de texto asociados aún.</p>';
+        modalContenido.innerHTML = '<p class="nota">Este documento no tiene fragmentos de texto asociados.</p>';
       }
     })
     .catch(err => {

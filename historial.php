@@ -5,12 +5,12 @@ require_once __DIR__ . '/backend/datos.php';
 protegerPagina();
 
 $usuario = obtenerUsuarioActual();
-$cursos = obtenerCursos();
+$cursos = obtenerCursosDeUsuario($usuario);
 $cursoFiltroId = isset($_GET['curso_id']) ? (int)$_GET['curso_id'] : 0;
 
-// Si es estudiante, muestra solo sus consultas; si es docente, ve todas las consultas de sus alumnos
+// El estudiante ve solo sus consultas; el docente, las de los cursos que dicta
 $estudianteFiltroId = esEstudiante() ? $usuario['id'] : null;
-$consultas = obtenerConsultas($estudianteFiltroId, $cursoFiltroId > 0 ? $cursoFiltroId : null);
+$consultas = obtenerConsultas(idsCursos($cursos), $estudianteFiltroId, $cursoFiltroId);
 
 $tituloPagina = esDocente() ? "Consultas de Estudiantes" : "Mi Historial de Consultas";
 require_once __DIR__ . '/includes/header.php';
@@ -31,7 +31,7 @@ require_once __DIR__ . '/includes/header.php';
         <select name="curso_id" id="filtroCurso" class="input-control" style="width: auto;" onchange="this.form.submit()">
           <option value="0">Todos los cursos</option>
           <?php foreach ($cursos as $c): ?>
-            <option value="<?php echo $c['id']; ?>" <?php echo ($cursoFiltroId === $c['id']) ? 'selected' : ''; ?>>
+            <option value="<?php echo $c['id']; ?>" <?php echo ($cursoFiltroId === (int)$c['id']) ? 'selected' : ''; ?>>
               <?php echo htmlspecialchars($c['nombre']); ?>
             </option>
           <?php endforeach; ?>
@@ -49,9 +49,8 @@ require_once __DIR__ . '/includes/header.php';
     </div>
   <?php else: ?>
     <div style="display: flex; flex-direction: column; gap: 18px;">
-      <?php foreach ($consultas as $item): 
-        $cursoObj = obtenerCursoPorId($item['curso_id']);
-        $nombreCurso = $cursoObj ? $cursoObj['nombre'] : 'Curso general';
+      <?php foreach ($consultas as $item):
+        $nombreCurso = $item['curso_nombre'];
       ?>
         <article class="card" style="border-left: 5px solid var(--azul);">
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-bottom: 10px;">
@@ -69,18 +68,20 @@ require_once __DIR__ . '/includes/header.php';
           </h3>
 
           <div style="background: #fafcff; border: 1px solid #e1eaf2; border-radius: 6px; padding: 12px; margin-bottom: 10px;">
-            <p style="margin-bottom: 8px;"><strong>Respuesta generada por el asistente:</strong></p>
+            <p style="margin-bottom: 8px;"><strong>Respuesta del asistente:</strong>
+              <?php if ((int)$item['abstencion'] === 1): ?><span class="badge badge-amarillo">Sin información en el material</span><?php endif; ?>
+            </p>
             <p><?php echo nl2br(htmlspecialchars($item['respuesta'])); ?></p>
           </div>
 
           <!-- Fuentes citadas -->
           <?php if (!empty($item['fuentes'])): ?>
             <div style="margin-top: 10px;">
-              <strong style="font-size: 0.88rem; color: var(--verde-osc);">Fuentes académicas verificadas:</strong>
+              <strong style="font-size: 0.88rem; color: var(--verde-osc);">Fuentes recuperadas:</strong>
               <?php foreach ($item['fuentes'] as $f): ?>
                 <div class="fuente-box">
                   <strong><?php echo htmlspecialchars($f['documento']); ?></strong> &middot; 
-                  <span><?php echo htmlspecialchars($f['unidad']); ?> (Pág. <?php echo htmlspecialchars($f['pagina']); ?>)</span>
+                  <span><?php echo htmlspecialchars($f['unidad']); ?> (Fragmento <?php echo htmlspecialchars($f['pagina']); ?>)</span>
                   <span class="fuente-texto">"<?php echo htmlspecialchars($f['texto']); ?>"</span>
                 </div>
               <?php endforeach; ?>
