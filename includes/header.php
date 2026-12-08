@@ -16,6 +16,7 @@ $paginaActual = basename($_SERVER['PHP_SELF']);
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <?php if ($usuarioActual): ?><meta name="csrf-token" content="<?php echo htmlspecialchars(tokenCsrf()); ?>"><?php endif; ?>
   <title><?php echo isset($tituloPagina) ? htmlspecialchars($tituloPagina) . ' | EduMentor RAG' : 'EduMentor RAG'; ?></title>
   <link rel="stylesheet" href="css/styles.css?v=2.3">
 </head>

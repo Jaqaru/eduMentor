@@ -81,6 +81,7 @@ require_once __DIR__ . '/includes/header.php';
     <section class="card" style="margin-bottom: 25px;">
       <h3>+ Asignar estudiante a <?php echo htmlspecialchars($cursoActual['nombre']); ?></h3>
       <form action="estudiantes.php" method="POST" class="form" style="display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end;">
+<?php echo campoCsrf(); ?>
         <input type="hidden" name="accion" value="asignar">
         <input type="hidden" name="curso_id" value="<?php echo $cursoId; ?>">
         <div class="form-group" style="flex: 1 1 300px; margin-bottom: 0;">
@@ -120,6 +121,7 @@ require_once __DIR__ . '/includes/header.php';
                 <td>
                   <form method="POST" action="estudiantes.php" style="display:inline"
                         onsubmit="return confirm('¿Retirar a este estudiante del curso?');">
+<?php echo campoCsrf(); ?>
                     <input type="hidden" name="accion" value="retirar">
                     <input type="hidden" name="curso_id" value="<?php echo $cursoId; ?>">
                     <input type="hidden" name="estudiante_id" value="<?php echo (int)$e['id']; ?>">

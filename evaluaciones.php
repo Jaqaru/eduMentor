@@ -18,24 +18,57 @@ $mensajeExito = '';
 $error = '';
 $resultadoQuiz = null;
 
-// Docente: registrar nueva pregunta en el banco
-if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST' && $cursoPermitido && esDocente() && isset($_POST['accion']) && $_POST['accion'] === 'crear_pregunta') {
-    $enunciado       = isset($_POST['enunciado']) ? trim($_POST['enunciado']) : '';
-    $opcionCorrecta  = isset($_POST['opcion_correcta']) ? trim($_POST['opcion_correcta']) : '';
-    $distractor1     = isset($_POST['distractor1']) ? trim($_POST['distractor1']) : '';
-    $distractor2     = isset($_POST['distractor2']) ? trim($_POST['distractor2']) : '';
-    $distractor3     = isset($_POST['distractor3']) ? trim($_POST['distractor3']) : '';
-    $explicacion     = isset($_POST['explicacion']) ? trim($_POST['explicacion']) : '';
+// Docente: registrar, modificar o eliminar preguntas del banco
+$accion = $_POST['accion'] ?? '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $cursoPermitido && esDocente()
+    && in_array($accion, ['crear_pregunta', 'editar_pregunta'], true)) {
+    $enunciado      = trim($_POST['enunciado'] ?? '');
+    $opcionCorrecta = trim($_POST['opcion_correcta'] ?? '');
+    $incorrectas    = array_values(array_filter(array_map('trim', [
+        $_POST['distractor1'] ?? '', $_POST['distractor2'] ?? '', $_POST['distractor3'] ?? ''
+    ]), 'strlen'));
+    $explicacion    = trim($_POST['explicacion'] ?? '');
 
-    if ($cursoId <= 0) {
-        $error = 'Primero registra un curso.';
-    } elseif (empty($enunciado) || empty($opcionCorrecta) || empty($distractor1)) {
+    if ($enunciado === '' || $opcionCorrecta === '' || count($incorrectas) === 0) {
         $error = 'Por favor completa el enunciado, la respuesta correcta y al menos una opción incorrecta.';
-    } else {
-        $incorrectas = array_filter([$distractor1, $distractor2, $distractor3]);
+    } elseif ($accion === 'crear_pregunta') {
         guardarPreguntaBanco($cursoId, $enunciado, $opcionCorrecta, $incorrectas, $explicacion);
         $mensajeExito = 'Pregunta agregada exitosamente al banco de evaluación del curso.';
+    } elseif (actualizarPreguntaBanco((int)($_POST['pregunta_id'] ?? 0), [$cursoId], $enunciado, $opcionCorrecta, $incorrectas, $explicacion)) {
+        $mensajeExito = 'Pregunta actualizada correctamente.';
+    } else {
+        $error = 'No se encontró la pregunta en este curso.';
     }
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $cursoPermitido && esDocente() && $accion === 'eliminar_pregunta') {
+    if (eliminarPreguntaBanco((int)($_POST['pregunta_id'] ?? 0), [$cursoId])) {
+        $mensajeExito = 'Pregunta eliminada del banco.';
+    } else {
+        $error = 'No se encontró la pregunta en este curso.';
+    }
+}
+
+// Pregunta en edición (?editar=id): precarga el formulario
+$preguntaEditar = null;
+if (esDocente() && isset($_GET['editar']) && $cursoId > 0) {
+    $preguntaEditar = obtenerPreguntaPorId((int)$_GET['editar'], [$cursoId]);
+}
+$valorForm = ['enunciado' => '', 'correcta' => '', 'd1' => '', 'd2' => '', 'd3' => '', 'explicacion' => ''];
+if ($preguntaEditar) {
+    $incorr = [];
+    foreach ($preguntaEditar['opciones'] as $o) {
+        if ($o['es_correcta']) {
+            $valorForm['correcta'] = $o['texto'];
+        } else {
+            $incorr[] = $o['texto'];
+        }
+    }
+    $valorForm['enunciado']   = $preguntaEditar['enunciado'];
+    $valorForm['explicacion'] = (string)$preguntaEditar['explicacion'];
+    $valorForm['d1'] = $incorr[0] ?? '';
+    $valorForm['d2'] = $incorr[1] ?? '';
+    $valorForm['d3'] = $incorr[2] ?? '';
 }
 
 // Estudiante: calificar examen
@@ -92,44 +125,51 @@ require_once __DIR__ . '/includes/header.php';
          VISTA DEL DOCENTE: BANCO DE PREGUNTAS
          ========================================== -->
     <section class="card" style="margin-bottom: 25px;">
-      <h3>+ Agregar Nueva Pregunta al Banco (<?php echo htmlspecialchars($cursoActual['nombre']); ?>)</h3>
+      <h3><?php echo $preguntaEditar ? 'Editar pregunta' : '+ Agregar Nueva Pregunta al Banco'; ?> (<?php echo htmlspecialchars($cursoActual['nombre']); ?>)</h3>
       <p style="font-size: 0.9rem; color: #555; margin-bottom: 12px;">Formula un reactivo académico basado en las separatas o diapositivas cargadas.</p>
       
       <form action="evaluaciones.php" method="POST" class="form">
-        <input type="hidden" name="accion" value="crear_pregunta">
+<?php echo campoCsrf(); ?>
+        <input type="hidden" name="accion" value="<?php echo $preguntaEditar ? 'editar_pregunta' : 'crear_pregunta'; ?>">
+        <?php if ($preguntaEditar): ?>
+          <input type="hidden" name="pregunta_id" value="<?php echo (int)$preguntaEditar['id']; ?>">
+        <?php endif; ?>
         <input type="hidden" name="curso_id" value="<?php echo $cursoId; ?>">
 
         <div class="form-group">
           <label for="enunciado">Enunciado de la pregunta</label>
-          <textarea class="input-control" id="enunciado" name="enunciado" rows="2" required placeholder="Ej. ¿Cuál es la principal ventaja de una arquitectura orientada a servicios frente a una monolítica?"></textarea>
+          <textarea class="input-control" id="enunciado" name="enunciado" rows="2" required placeholder="Ej. ¿Cuál es la principal ventaja de una arquitectura orientada a servicios frente a una monolítica?"><?php echo htmlspecialchars($valorForm['enunciado']); ?></textarea>
         </div>
 
         <div class="form-group">
           <label for="opcion_correcta" style="color: #006655;">✓ Opción correcta</label>
-          <input class="input-control" type="text" id="opcion_correcta" name="opcion_correcta" required placeholder="Escribe la respuesta correcta exacta">
+          <input class="input-control" type="text" id="opcion_correcta" name="opcion_correcta" required placeholder="Escribe la respuesta correcta exacta" value="<?php echo htmlspecialchars($valorForm['correcta']); ?>">
         </div>
 
         <div class="grid" style="margin-bottom: 0;">
           <div class="form-group" style="flex: 1 1 200px;">
             <label for="distractor1">Opción incorrecta 1</label>
-            <input class="input-control" type="text" id="distractor1" name="distractor1" required placeholder="Distractor A">
+            <input class="input-control" type="text" id="distractor1" name="distractor1" required placeholder="Distractor A" value="<?php echo htmlspecialchars($valorForm['d1']); ?>">
           </div>
           <div class="form-group" style="flex: 1 1 200px;">
             <label for="distractor2">Opción incorrecta 2</label>
-            <input class="input-control" type="text" id="distractor2" name="distractor2" placeholder="Distractor B">
+            <input class="input-control" type="text" id="distractor2" name="distractor2" placeholder="Distractor B" value="<?php echo htmlspecialchars($valorForm['d2']); ?>">
           </div>
           <div class="form-group" style="flex: 1 1 200px;">
             <label for="distractor3">Opción incorrecta 3</label>
-            <input class="input-control" type="text" id="distractor3" name="distractor3" placeholder="Distractor C">
+            <input class="input-control" type="text" id="distractor3" name="distractor3" placeholder="Distractor C" value="<?php echo htmlspecialchars($valorForm['d3']); ?>">
           </div>
         </div>
 
         <div class="form-group">
           <label for="explicacion">Fundamento académico / Fuente documental</label>
-          <input class="input-control" type="text" id="explicacion" name="explicacion" placeholder="Ej. Fuente: Separata Unidad 2, pág. 10. Los microservicios permiten despliegues independientes...">
+          <input class="input-control" type="text" id="explicacion" name="explicacion" placeholder="Ej. Fuente: Separata Unidad 2, pág. 10. Los microservicios permiten despliegues independientes..." value="<?php echo htmlspecialchars($valorForm['explicacion']); ?>">
         </div>
 
-        <button type="submit" class="btn">Guardar pregunta en el banco</button>
+        <button type="submit" class="btn"><?php echo $preguntaEditar ? 'Guardar cambios' : 'Guardar pregunta en el banco'; ?></button>
+        <?php if ($preguntaEditar): ?>
+          <a href="evaluaciones.php?curso_id=<?php echo $cursoId; ?>" class="btn btn-sec">Cancelar</a>
+        <?php endif; ?>
       </form>
     </section>
 
@@ -151,6 +191,17 @@ require_once __DIR__ . '/includes/header.php';
             <?php if (!empty($p['explicacion'])): ?>
               <p style="font-size: 0.85rem; color: #555; margin-top: 6px;"><em>Fundamento: <?php echo htmlspecialchars($p['explicacion']); ?></em></p>
             <?php endif; ?>
+            <div style="margin-top: 10px; display: flex; gap: 6px;">
+              <a href="evaluaciones.php?curso_id=<?php echo $cursoId; ?>&amp;editar=<?php echo (int)$p['id']; ?>" class="btn btn-sec btn-sm">Editar</a>
+              <form method="POST" action="evaluaciones.php" style="display:inline"
+                    onsubmit="return confirm('¿Eliminar esta pregunta y sus alternativas?');">
+                <?php echo campoCsrf(); ?>
+                <input type="hidden" name="accion" value="eliminar_pregunta">
+                <input type="hidden" name="curso_id" value="<?php echo $cursoId; ?>">
+                <input type="hidden" name="pregunta_id" value="<?php echo (int)$p['id']; ?>">
+                <button type="submit" class="btn btn-sm" style="background:#c0392b;">Eliminar</button>
+              </form>
+            </div>
           </div>
         <?php endforeach; ?>
       </div>
@@ -240,6 +291,7 @@ require_once __DIR__ . '/includes/header.php';
 
     <?php else: ?>
       <form action="evaluaciones.php" method="POST">
+<?php echo campoCsrf(); ?>
         <input type="hidden" name="accion" value="calificar_quiz">
         <input type="hidden" name="curso_id" value="<?php echo $cursoId; ?>">
 

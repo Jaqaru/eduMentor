@@ -103,6 +103,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     fetch('backend/api.php', {
       method: 'POST',
+      headers: { 'X-CSRF-Token': tokenCsrf() },
       body: formData
     })
     .then(res => res.json())
@@ -181,6 +182,12 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 });
 
+// Token CSRF de la sesión (meta en la cabecera)
+function tokenCsrf() {
+  const meta = document.querySelector('meta[name="csrf-token"]');
+  return meta ? meta.content : '';
+}
+
 // Función para enviar la valoración de utilidad
 function registrarValoracion(consultaId, tipo) {
   const fd = new FormData();
@@ -188,7 +195,7 @@ function registrarValoracion(consultaId, tipo) {
   fd.append('consulta_id', consultaId);
   fd.append('utilidad', tipo);
 
-  fetch('backend/api.php', { method: 'POST', body: fd })
+  fetch('backend/api.php', { method: 'POST', headers: { 'X-CSRF-Token': tokenCsrf() }, body: fd })
     .then(res => res.json())
     .then(data => {
       const msgBox = document.getElementById('valMsg_' + consultaId);
@@ -210,7 +217,7 @@ function reportarProblema(consultaId, problema) {
   fd.append('consulta_id', consultaId);
   fd.append('reporte', problema);
 
-  fetch('backend/api.php', { method: 'POST', body: fd })
+  fetch('backend/api.php', { method: 'POST', headers: { 'X-CSRF-Token': tokenCsrf() }, body: fd })
     .then(res => res.json())
     .then(data => {
       const msgBox = document.getElementById('valMsg_' + consultaId);

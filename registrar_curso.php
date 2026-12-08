@@ -50,6 +50,7 @@ require_once __DIR__ . '/includes/header.php';
     <?php endif; ?>
 
     <form action="registrar_curso.php" method="POST" class="form">
+<?php echo campoCsrf(); ?>
       <div class="form-group">
         <label for="docente">Docente responsable</label>
         <input class="input-control" type="text" id="docente" readonly value="<?php echo htmlspecialchars($usuario['nombre']); ?> (<?php echo htmlspecialchars($usuario['correo']); ?>)" style="background: #eef2f6;">

@@ -10,6 +10,25 @@ if (session_status() === PHP_SESSION_NONE) {
 
 require_once __DIR__ . '/datos.php';
 
+// ========================= PROTECCIÓN CSRF =========================
+// Cada sesión tiene un token aleatorio que todo formulario POST debe enviar.
+// Así otra página no puede ejecutar acciones a nombre del usuario.
+function tokenCsrf() {
+    if (empty($_SESSION['csrf'])) {
+        $_SESSION['csrf'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf'];
+}
+
+function campoCsrf() {
+    return '<input type="hidden" name="csrf" value="' . htmlspecialchars(tokenCsrf()) . '">';
+}
+
+function csrfValido() {
+    $enviado = $_POST['csrf'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
+    return is_string($enviado) && !empty($_SESSION['csrf']) && hash_equals($_SESSION['csrf'], $enviado);
+}
+
 function estaAutenticado() {
     return isset($_SESSION['usuario']) && !empty($_SESSION['usuario']);
 }
@@ -45,6 +64,7 @@ function iniciarSesion($correo, $clave) {
 
     if ($claveValida) {
         session_regenerate_id(true); // evita fijación de sesión
+        unset($_SESSION['csrf']);     // nuevo token para la nueva sesión
         // Seguridad: la sesión almacena estrictamente id, nombre, correo y rol (nunca la clave)
         $_SESSION['usuario'] = [
             'id'     => (int)$u['id'],
@@ -78,5 +98,11 @@ function protegerPagina($rolRequerido = null) {
             header('Location: dashboard.php?error=acceso_denegado');
             exit;
         }
+    }
+
+    // Todo envío POST de una página protegida debe traer el token CSRF
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && !csrfValido()) {
+        http_response_code(419);
+        exit('La sesión del formulario expiró o no es válida. Vuelve atrás, recarga la página e inténtalo de nuevo.');
     }
 }

@@ -44,6 +44,11 @@ if (!estaAutenticado()) {
 }
 $usuario = obtenerUsuarioActual();
 
+// Las acciones que modifican datos exigen el token CSRF de la sesión
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !csrfValido()) {
+    responder(['error' => 'Token de seguridad inválido. Recarga la página.'], 419);
+}
+
 // 1. Consulta al asistente (solo estudiantes, solo cursos asignados)
 if ($action === 'preguntar' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!esEstudiante()) {

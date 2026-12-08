@@ -43,10 +43,10 @@ Plataforma web de apoyo académico donde los estudiantes hacen preguntas sobre s
 ## Funcionalidades
 
 ### Módulo Docente
-* **Cursos:** Registro, listado y eliminación de las asignaturas que dicta. Un curso sin consultas se elimina por completo; si ya tiene consultas se archiva para conservar su historial.
+* **Cursos:** Registro, listado, edición y eliminación de las asignaturas que dicta. Un curso sin consultas se elimina por completo; si ya tiene consultas se archiva para conservar su historial.
 * **Estudiantes:** Asignación y retiro de estudiantes por curso, con su resumen de evaluación.
-* **Material académico:** Subida de archivos (PDF o DOCX), registro manual del contenido por fragmentos y retiro lógico de materiales (se conservan para el historial).
-* **Banco de preguntas:** Creación de preguntas de práctica para cada curso.
+* **Material académico:** Subida de archivos (PDF o DOCX), edición de sus datos (título, tipo y unidad), registro manual del contenido por fragmentos y retiro lógico de materiales (se conservan para el historial).
+* **Banco de preguntas:** Creación, edición y eliminación de preguntas de práctica para cada curso.
 * **Consultas:** Revisión de las preguntas que hacen los estudiantes.
 * **Estadísticas:** Total de consultas, utilidad percibida de las respuestas y reportes de calidad.
 
@@ -90,7 +90,7 @@ Los datos se guardan en MySQL, puedes comprobarlos en phpMyAdmin dentro de la ba
 * `database/`: script `edumentor.sql` y conexión a MySQL.
 * `includes/`: menú y pie de página compartidos.
 * `css/` y `js/`: estilos y comportamiento de la interfaz.
-* `uploads/`: archivos subidos por el docente.
+* `uploads/`: archivos subidos por el docente (acceso directo bloqueado con `.htaccess`).
 
 ## Arquitectura y Tecnologías
 
@@ -129,6 +129,8 @@ La tabla `consulta_fuentes` une cada consulta con los fragmentos que sirvieron p
 * Cada docente ve solo sus cursos y cada estudiante solo los cursos asignados.
 * Registro de cursos, asignación de estudiantes, materiales (con archivo real), consultas, valoraciones, preguntas y resumen de evaluaciones en MySQL.
 * Contraseñas guardadas con hash bcrypt.
+* Token CSRF en todos los formularios y en las peticiones al asistente.
+* Los archivos de `uploads/` no se pueden abrir por URL directa: se entregan con `archivo.php` solo a usuarios con acceso al curso.
 * Estadísticas de uso por docente.
 
 ### Pendiente para los siguientes avances

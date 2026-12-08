@@ -639,3 +639,79 @@ function obtenerEstadisticas($cursoIds) {
 
     return $s;
 }
+
+// ========================= MODIFICACIÓN DE DATOS =========================
+
+// Actualiza un curso del docente. Devuelve un mensaje de error o ''.
+function actualizarCurso($curso_id, $docente_id, $codigo, $nombre, $ciclo, $descripcion) {
+    $pdo = obtenerConexionBD();
+    $st = $pdo->prepare('SELECT 1 FROM cursos WHERE codigo = ? AND id <> ?');
+    $st->execute([trim($codigo), (int)$curso_id]);
+    if ($st->fetchColumn()) {
+        return 'Ya existe otro curso con ese código (puede estar archivado).';
+    }
+    $st = $pdo->prepare('UPDATE cursos SET codigo = ?, nombre = ?, ciclo = ?, descripcion = ?
+                         WHERE id = ? AND docente_id = ? AND eliminado_en IS NULL');
+    $st->execute([trim($codigo), trim($nombre), (int)$ciclo, trim($descripcion), (int)$curso_id, (int)$docente_id]);
+    return '';
+}
+
+// Actualiza los datos descriptivos de un material activo de los cursos del docente
+function actualizarMaterial($material_id, $cursoIdsDocente, $titulo, $unidad, $tipo) {
+    $m = obtenerMaterialPorId($material_id);
+    if (!$m || $m['eliminado_en'] !== null || !in_array((int)$m['curso_id'], $cursoIdsDocente, true)) {
+        return false;
+    }
+    $st = obtenerConexionBD()->prepare('UPDATE materiales SET titulo = ?, unidad = ?, tipo = ? WHERE id = ?');
+    return $st->execute([trim($titulo), trim($unidad), trim($tipo), (int)$material_id]);
+}
+
+// Pregunta con sus alternativas, solo si pertenece a uno de los cursos indicados
+function obtenerPreguntaPorId($pregunta_id, $cursoIds) {
+    $st = obtenerConexionBD()->prepare('SELECT * FROM preguntas_banco WHERE id = ?');
+    $st->execute([(int)$pregunta_id]);
+    $p = $st->fetch();
+    if (!$p || !in_array((int)$p['curso_id'], $cursoIds, true)) {
+        return null;
+    }
+    foreach (obtenerPreguntasBanco($p['curso_id']) as $q) {
+        if ((int)$q['id'] === (int)$pregunta_id) {
+            return $q;
+        }
+    }
+    return null;
+}
+
+// Actualiza el enunciado, la explicación y reemplaza las alternativas
+function actualizarPreguntaBanco($pregunta_id, $cursoIds, $enunciado, $opcion_correcta, $opciones_incorrectas, $explicacion = '') {
+    if (!obtenerPreguntaPorId($pregunta_id, $cursoIds)) {
+        return false;
+    }
+    $pdo = obtenerConexionBD();
+    $pdo->beginTransaction();
+    try {
+        $pdo->prepare('UPDATE preguntas_banco SET enunciado = ?, explicacion = ? WHERE id = ?')
+            ->execute([trim($enunciado), trim($explicacion), (int)$pregunta_id]);
+        $pdo->prepare('DELETE FROM pregunta_opciones WHERE pregunta_id = ?')->execute([(int)$pregunta_id]);
+        $stO = $pdo->prepare('INSERT INTO pregunta_opciones (pregunta_id, texto, es_correcta, orden) VALUES (?, ?, ?, ?)');
+        $stO->execute([(int)$pregunta_id, trim($opcion_correcta), 1, 1]);
+        $orden = 2;
+        foreach ($opciones_incorrectas as $txt) {
+            $stO->execute([(int)$pregunta_id, trim($txt), 0, $orden++]);
+        }
+        $pdo->commit();
+    } catch (Exception $e) {
+        $pdo->rollBack();
+        throw $e;
+    }
+    return true;
+}
+
+// Elimina la pregunta (sus alternativas se borran por ON DELETE CASCADE)
+function eliminarPreguntaBanco($pregunta_id, $cursoIds) {
+    if (!obtenerPreguntaPorId($pregunta_id, $cursoIds)) {
+        return false;
+    }
+    $st = obtenerConexionBD()->prepare('DELETE FROM preguntas_banco WHERE id = ?');
+    return $st->execute([(int)$pregunta_id]);
+}

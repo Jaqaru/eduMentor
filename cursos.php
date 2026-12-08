@@ -77,8 +77,10 @@ require_once __DIR__ . '/includes/header.php';
           <?php if (esDocente()): ?>
             <a href="materiales.php?curso_id=<?php echo $c['id']; ?>" class="btn btn-sm">Gestionar material</a>
             <a href="estudiantes.php?curso_id=<?php echo $c['id']; ?>" class="btn btn-sec btn-sm">Estudiantes</a>
+            <a href="editar_curso.php?id=<?php echo (int)$c['id']; ?>" class="btn btn-sec btn-sm">Editar</a>
             <form method="POST" action="cursos.php" style="display:inline"
                   onsubmit="return confirm('¿Eliminar este curso? Si ya tiene consultas de estudiantes se archivará para conservar su historial.');">
+<?php echo campoCsrf(); ?>
               <input type="hidden" name="accion" value="eliminar">
               <input type="hidden" name="curso_id" value="<?php echo (int)$c['id']; ?>">
               <button type="submit" class="btn btn-sm" style="background:#c0392b;">Eliminar</button>

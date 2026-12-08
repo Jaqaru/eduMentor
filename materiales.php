@@ -4,6 +4,15 @@ require_once __DIR__ . '/backend/datos.php';
 
 protegerPagina();
 
+const UNIDADES = ['Unidad 1', 'Unidad 2', 'Unidad 3'];
+const TIPOS_MATERIAL = [
+    'Separata'     => 'Separata de teoría',
+    'Diapositivas' => 'Diapositivas de clase',
+    'Guía'         => 'Guía de laboratorio / taller',
+    'Artículo'     => 'Artículo científico',
+    'Reglamento'   => 'Reglamento o sílabo',
+];
+
 $usuario = obtenerUsuarioActual();
 $cursos = obtenerCursosDeUsuario($usuario);
 $cursoIds = idsCursos($cursos);
@@ -19,6 +28,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && esDocente() && ($_POST['accion'] ??
     } else {
         $error = 'No se encontró el material o no pertenece a tus cursos.';
     }
+// Modificar los datos de un material (solo docente del curso)
+} elseif ($_SERVER['REQUEST_METHOD'] === 'POST' && esDocente() && ($_POST['accion'] ?? '') === 'editar') {
+    $titulo = trim($_POST['titulo'] ?? '');
+    $unidad = trim($_POST['unidad'] ?? '');
+    $tipo   = trim($_POST['tipo'] ?? '');
+    if ($titulo === '' || !in_array($unidad, UNIDADES, true) || !in_array($tipo, array_keys(TIPOS_MATERIAL), true)) {
+        $error = 'Completa el título y elige una unidad y un tipo válidos.';
+    } elseif (actualizarMaterial((int)($_POST['material_id'] ?? 0), $cursoIds, $titulo, $unidad, $tipo)) {
+        $mensajeExito = "Material '{$titulo}' actualizado correctamente.";
+    } else {
+        $error = 'No se encontró el material o no pertenece a tus cursos.';
+    }
 // Carga de documento por parte del docente
 } elseif ($_SERVER['REQUEST_METHOD'] === 'POST' && esDocente()) {
     $curso_id = (int)($_POST['curso_id'] ?? 0);
@@ -29,6 +50,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && esDocente() && ($_POST['accion'] ??
 
     if ($curso_id <= 0 || $titulo === '' || $contenido === '') {
         $error = 'Selecciona un curso, escribe el título y pega el contenido textual del documento.';
+    } elseif (!in_array($unidad, UNIDADES, true) || !in_array($tipo, array_keys(TIPOS_MATERIAL), true)) {
+        $error = 'Selecciona una unidad (1, 2 o 3) y un tipo de material válidos.';
     } elseif (!in_array($curso_id, $cursoIds, true)) {
         $error = 'Solo puedes cargar material en los cursos que dictas.';
     } elseif (empty($_FILES['archivo']['name'])) {
@@ -62,6 +85,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && esDocente() && ($_POST['accion'] ??
 
 $materiales = obtenerMateriales($cursoIds, $cursoFiltroId);
 
+// Material en edición (?editar=id)
+$materialEditar = null;
+if (esDocente() && isset($_GET['editar'])) {
+    $m = obtenerMaterialPorId((int)$_GET['editar']);
+    if ($m && $m['eliminado_en'] === null && in_array((int)$m['curso_id'], $cursoIds, true)) {
+        $materialEditar = $m;
+    }
+}
+
 $tituloPagina = "Material Académico";
 require_once __DIR__ . '/includes/header.php';
 ?>
@@ -94,6 +126,42 @@ require_once __DIR__ . '/includes/header.php';
     <p class="alerta"><?php echo htmlspecialchars($error); ?></p>
   <?php endif; ?>
 
+  <?php if ($materialEditar): ?>
+    <!-- Formulario para modificar los datos de un material -->
+    <section class="card" style="margin-bottom: 30px; border-left: 5px solid var(--azul);">
+      <h3>Editar material</h3>
+      <form action="materiales.php?curso_id=<?php echo (int)$materialEditar['curso_id']; ?>" method="POST" class="form">
+        <?php echo campoCsrf(); ?>
+        <input type="hidden" name="accion" value="editar">
+        <input type="hidden" name="material_id" value="<?php echo (int)$materialEditar['id']; ?>">
+        <div class="form-group">
+          <label for="titulo_edit">Título descriptivo del documento</label>
+          <input class="input-control" type="text" id="titulo_edit" name="titulo" required maxlength="150" value="<?php echo htmlspecialchars($materialEditar['titulo']); ?>">
+        </div>
+        <div class="grid" style="margin-bottom: 0;">
+          <div class="form-group" style="flex: 1 1 250px;">
+            <label for="tipo_edit">Tipo de material</label>
+            <select name="tipo" id="tipo_edit" class="input-control" required>
+              <?php foreach (TIPOS_MATERIAL as $valor => $etiqueta): ?>
+                <option value="<?php echo htmlspecialchars($valor); ?>" <?php echo $materialEditar['tipo'] === $valor ? 'selected' : ''; ?>><?php echo htmlspecialchars($etiqueta); ?></option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+          <div class="form-group" style="flex: 1 1 200px;">
+            <label for="unidad_edit">Unidad académica</label>
+            <select name="unidad" id="unidad_edit" class="input-control" required>
+              <?php foreach (UNIDADES as $u): ?>
+                <option value="<?php echo $u; ?>" <?php echo $materialEditar['unidad'] === $u ? 'selected' : ''; ?>><?php echo $u; ?></option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="btn">Guardar cambios</button>
+        <a href="materiales.php?curso_id=<?php echo (int)$materialEditar['curso_id']; ?>" class="btn btn-sec">Cancelar</a>
+      </form>
+    </section>
+  <?php endif; ?>
+
   <?php if (esDocente()): ?>
     <!-- Formulario para cargar y procesar documentos (Solo Docente) -->
     <section class="card" style="margin-bottom: 30px;">
@@ -101,6 +169,7 @@ require_once __DIR__ . '/includes/header.php';
       <p class="nota-info"><strong>ℹ Nota del prototipo (Hito 1):</strong> la extracción automática del texto de archivos PDF y DOCX todavía no está implementada. Por ahora el contenido se pega manualmente y cada párrafo se guarda como un fragmento numerado.</p>
       
       <form action="materiales.php" method="POST" class="form" enctype="multipart/form-data">
+<?php echo campoCsrf(); ?>
         <div class="grid" style="margin-bottom: 0;">
           <div class="form-group" style="flex: 1 1 250px;">
             <label for="curso_id">Curso de destino</label>
@@ -117,21 +186,18 @@ require_once __DIR__ . '/includes/header.php';
           <div class="form-group" style="flex: 1 1 250px;">
             <label for="tipo">Tipo de material</label>
             <select name="tipo" id="tipo" class="input-control" required>
-              <option value="Separata">Separata de teoría</option>
-              <option value="Diapositivas">Diapositivas de clase</option>
-              <option value="Guía">Guía de laboratorio / taller</option>
-              <option value="Artículo">Artículo científico</option>
-              <option value="Reglamento">Reglamento o sílabo</option>
+              <?php foreach (TIPOS_MATERIAL as $valor => $etiqueta): ?>
+                <option value="<?php echo htmlspecialchars($valor); ?>"><?php echo htmlspecialchars($etiqueta); ?></option>
+              <?php endforeach; ?>
             </select>
           </div>
 
           <div class="form-group" style="flex: 1 1 200px;">
             <label for="unidad">Unidad académica</label>
             <select name="unidad" id="unidad" class="input-control" required>
-              <option value="Unidad 1">Unidad 1</option>
-              <option value="Unidad 2">Unidad 2</option>
-              <option value="Unidad 3">Unidad 3</option>
-              <option value="Unidad 4">Unidad 4</option>
+              <?php foreach (UNIDADES as $u): ?>
+                <option value="<?php echo $u; ?>"><?php echo $u; ?></option>
+              <?php endforeach; ?>
             </select>
           </div>
         </div>
@@ -183,8 +249,8 @@ require_once __DIR__ . '/includes/header.php';
               <td><span class="badge badge-azul"><?php echo htmlspecialchars($m['tipo']); ?></span></td>
               <td><span class="badge badge-verde"><?php echo htmlspecialchars($m['unidad']); ?></span></td>
               <td>
-                <?php if (file_exists(__DIR__ . '/uploads/' . $m['archivo'])): ?>
-                  <a href="uploads/<?php echo rawurlencode($m['archivo']); ?>" target="_blank">Ver archivo</a>
+                <?php if (is_file(__DIR__ . '/uploads/' . basename($m['archivo']))): ?>
+                  <a href="archivo.php?id=<?php echo (int)$m['id']; ?>" target="_blank">Ver archivo</a>
                 <?php else: ?>
                   <code><?php echo htmlspecialchars($m['archivo']); ?></code> <small>(sin archivo)</small>
                 <?php endif; ?>
@@ -195,8 +261,10 @@ require_once __DIR__ . '/includes/header.php';
                   Ver fragmentos
                 </button>
                 <?php if (esDocente()): ?>
+                  <a href="materiales.php?curso_id=<?php echo (int)$m['curso_id']; ?>&amp;editar=<?php echo (int)$m['id']; ?>" class="btn btn-sec btn-sm">Editar</a>
                   <form method="POST" action="materiales.php" style="display:inline"
                         onsubmit="return confirm('¿Retirar este material? Dejará de usarse en el asistente.');">
+<?php echo campoCsrf(); ?>
                     <input type="hidden" name="accion" value="eliminar">
                     <input type="hidden" name="material_id" value="<?php echo $m['id']; ?>">
                     <button type="submit" class="btn btn-sm" style="background:#c0392b;">Retirar</button>
