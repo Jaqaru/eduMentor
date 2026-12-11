@@ -8,7 +8,7 @@ Plataforma web de apoyo académico donde los estudiantes hacen preguntas sobre s
 **Universidad Nacional del Santa** · E.P. Ingeniería de Sistemas e Informática
 **Docente:** Dr. Mirko Manrique Ronceros
 
-## Ejecutar: http://localhost/edumentor/
+## Ejecutar: https://aplicacionesdistribuidas.solucionesinformaticas.pe/ad1/Grupo03_EduMentor/02_Codigo_Fuente/
 
 ## Cuentas de prueba
 
