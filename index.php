@@ -6,29 +6,43 @@ require_once __DIR__ . '/includes/header.php';
   <section class="hero">
     <div class="hero-inner">
       <div class="hero-txt">
+        <span class="hero-pill"><?php echo icono('chispa'); ?> Tutoría académica con fuentes verificables</span>
         <h1>Tus dudas, respondidas con el material de tu curso.</h1>
         <p>EduMentor busca la respuesta en las separatas, diapositivas y guías que registra tu docente, y te muestra de qué documento salió para que puedas verificarla.</p>
-        <?php if (!estaAutenticado()): ?>
-          <a class="btn" href="login.php">Ingresar</a>
-        <?php else: ?>
-          <a class="btn" href="dashboard.php">Ir a mi panel</a>
-        <?php endif; ?>
-        <a class="btn btn-sec" href="#como-funciona">Ver cómo funciona</a>
+        <div class="hero-acciones">
+          <?php if (!estaAutenticado()): ?>
+            <a class="btn btn-grande" href="login.php">Ingresar <?php echo icono('flecha'); ?></a>
+          <?php else: ?>
+            <a class="btn btn-grande" href="dashboard.php">Ir a mi panel <?php echo icono('flecha'); ?></a>
+          <?php endif; ?>
+          <a class="btn btn-sec" href="#como-funciona">Ver cómo funciona</a>
+        </div>
+        <ul class="confianza">
+          <li><?php echo icono('ok'); ?> Basado en el material del docente</li>
+          <li><?php echo icono('ok'); ?> Cada respuesta muestra su fuente</li>
+          <li><?php echo icono('ok'); ?> Si no está en el material, te lo dice</li>
+        </ul>
       </div>
 
       <!-- Demostración: la pregunta, el pasaje que se resalta en la separata y la respuesta con su fuente -->
       <div class="demo" aria-label="Ejemplo de una consulta respondida con su fuente">
-        <div class="demo-hoja">
-          <div class="demo-cab"><span>Separata Unidad 1</span><span>Aplicaciones Distribuidas I</span></div>
-          <p>Los sistemas de información pueden organizarse de distintas formas según cómo se reparten sus componentes.</p>
-          <p><mark>En la arquitectura cliente-servidor, un nodo central atiende las solicitudes; en una arquitectura distribuida, varios nodos cooperan a través de la red sin un único punto de fallo.</mark></p>
-          <p>Esta diferencia influye en la disponibilidad y en la forma de escalar el sistema.</p>
+        <div class="demo-ventana">
+          <div class="demo-barra"><i></i><i></i><i></i><span>Asistente · Aplicaciones Distribuidas I</span></div>
+          <div class="demo-cuerpo">
+            <p class="demo-pregunta">¿Qué diferencia hay entre cliente-servidor y distribuida?</p>
+            <div class="demo-hoja">
+              <div class="demo-cab"><span><?php echo icono('archivo'); ?> Separata Unidad 1</span><span>fragmento 4</span></div>
+              <p>Los sistemas de información pueden organizarse de distintas formas según cómo se reparten sus componentes.</p>
+              <p><mark>En la arquitectura cliente-servidor, un nodo central atiende las solicitudes; en una arquitectura distribuida, varios nodos cooperan a través de la red sin un único punto de fallo.</mark></p>
+            </div>
+            <p class="demo-respuesta">
+              En cliente-servidor un nodo central atiende las solicitudes; en la distribuida, varios nodos cooperan sin un único punto de fallo.
+              <span class="cita"><?php echo icono('cita'); ?> Separata Unidad 1, fragmento 4</span>
+            </p>
+          </div>
         </div>
-        <p class="demo-pregunta">¿Qué diferencia hay entre cliente-servidor y distribuida?</p>
-        <p class="demo-respuesta">
-          En cliente-servidor un nodo central atiende las solicitudes; en la distribuida, varios nodos cooperan sin un único punto de fallo.
-          <span class="cita">Separata Unidad 1, fragmento 4</span>
-        </p>
+        <div class="demo-flotante demo-f1"><?php echo icono('escudo'); ?><span><strong>Material autorizado</strong><small>Solo lo que subió el docente</small></span></div>
+        <div class="demo-flotante demo-f2"><?php echo icono('reloj'); ?><span><strong>Respuesta inmediata</strong><small>Sin buscar en todo el PDF</small></span></div>
       </div>
     </div>
   </section>
@@ -38,25 +52,29 @@ require_once __DIR__ . '/includes/header.php';
     <p class="intro">El asistente solo usa lo que el docente registró para el curso. Si el material no tiene la respuesta, lo dice en lugar de inventarla.</p>
     <ol class="pasos">
       <li>
+        <span class="paso-ico ico-azul"><?php echo icono('subir'); ?></span>
         <h3>El docente sube su material</h3>
         <p>Registra el curso y carga separatas, diapositivas y guías. Cada documento se divide en fragmentos.</p>
       </li>
       <li>
+        <span class="paso-ico ico-verde"><?php echo icono('mensaje'); ?></span>
         <h3>El estudiante pregunta</h3>
         <p>Elige uno de sus cursos y escribe su duda con sus propias palabras.</p>
       </li>
       <li class="clave">
+        <span class="paso-ico ico-ambar"><?php echo icono('buscar'); ?></span>
         <h3>EduMentor busca y cita</h3>
         <p>Encuentra el fragmento más relacionado y responde mostrando el documento y la unidad de donde proviene.</p>
       </li>
       <li>
+        <span class="paso-ico ico-violeta"><?php echo icono('check'); ?></span>
         <h3>El estudiante valora</h3>
         <p>Indica si la respuesta le sirvió o reporta un problema. El docente revisa esas valoraciones.</p>
       </li>
     </ol>
   </section>
 
-  <section class="franja">
+<section class="franja">
     <div class="seccion">
       <h2>Para docentes y estudiantes</h2>
       <div class="roles">
@@ -110,11 +128,11 @@ require_once __DIR__ . '/includes/header.php';
         <p class="intro">Este es el primer avance del producto: el asistente busca por palabras clave. En los siguientes avances se integrará un modelo de lenguaje y se evaluará si mejora la exactitud de las respuestas.</p>
       </div>
       <ul class="integrantes">
-        <li>Luis Santiago Patricio Miranda<span>Coordinación y diseño funcional</span></li>
-        <li>Eddy Joseph Giraldo Barreto<span>Backend y base de datos</span></li>
-        <li>Diego Jeanpiere Hinostroza Melo<span>Arquitectura e investigación</span></li>
-        <li>David Jesús Valverde Maldonado<span>Frontend e integración</span></li>
-        <li>Victor Rodolfo Tufinio Moreno<span>Configuración y calidad</span></li>
+        <li>Luis Santiago Patricio Miranda<span>Coordinador</span></li>
+        <li>Eddy Joseph Giraldo Barreto</li>
+        <li>Diego Jeanpiere Hinostroza Melo</li>
+        <li>David Jesús Valverde Maldonado</li>
+        <li>Victor Rodolfo Tufinio Moreno</li>
       </ul>
     </div>
   </section>

@@ -5,10 +5,24 @@
 
 const $ = id => document.getElementById(id);
 
-// 1. Menú desplegable para móviles
+// 1. Menú: en móviles abre la barra superior (visitantes) o la barra lateral (con sesión)
 if ($('menuBtn') && $('menu')) {
+  const velo = $('veloMenu');
+  const cerrarMenu = () => { $('menu').classList.remove('abierto'); if (velo) velo.hidden = true; };
   $('menuBtn').addEventListener('click', () => {
-    $('menu').classList.toggle('abierto');
+    const abierto = $('menu').classList.toggle('abierto');
+    if (velo) velo.hidden = !abierto;
+  });
+  if (velo) velo.addEventListener('click', cerrarMenu);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarMenu(); });
+}
+
+// 1b. Contraer / expandir la barra lateral en escritorio (se recuerda en el navegador)
+if ($('colapsarMenu')) {
+  $('colapsarMenu').addEventListener('click', () => {
+    const mini = document.documentElement.classList.toggle('sidebar-mini');
+    $('colapsarMenu').setAttribute('aria-label', mini ? 'Expandir menú lateral' : 'Contraer menú lateral');
+    try { localStorage.setItem('em-sidebar', mini ? 'mini' : 'normal'); } catch (e) {}
   });
 }
 

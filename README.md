@@ -15,7 +15,7 @@ Plataforma web de apoyo académico donde los estudiantes hacen preguntas sobre s
 | Rol | Nombre | Correo | Contraseña | Cursos |
 |---|---|---|---|---|
 | Administrador | Administrador EduMentor | admin@uns.edu.pe | admin123 | — |
-| Docente | Mirko Manrique Ronceros | docente@uns.edu.pe | docente123 | Aplicaciones Distribuidas I |
+| Docente | Jorge Martin Torres Gutierres | docente@uns.edu.pe | docente123 | Aplicaciones Distribuidas I |
 | Docente | Rosa Paredes Vega | docente2@uns.edu.pe | docente123 | Base de Datos II, Ingeniería de Software |
 | Docente | Fernando Salinas Huamán | docente3@uns.edu.pe | docente123 | Comunicación de Datos |
 | Docente | Patricia Vásquez León | docente4@uns.edu.pe | docente123 | Sistemas de Información II |
