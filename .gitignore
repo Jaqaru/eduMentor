@@ -4,6 +4,7 @@ uploads/*
 
 # Credenciales y configuración local
 .env
+database/config.local.php
 
 # Sistema / editores
 .DS_Store
