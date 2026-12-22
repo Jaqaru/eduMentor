@@ -47,12 +47,6 @@ Cuentas de demostración incluidas en `database/edumentor.sql` (datos ficticios)
 - El estudiante solo ve los cursos que el docente le asignó. Para probar el asistente, ingresar como `estudiante@uns.edu.pe`, que ya tiene cursos asignados.
 - Son contraseñas de demostración: en un uso real deben cambiarse desde el módulo **Usuarios** del administrador.
 
-## Puntos importantes
-
-- **La base de datos no cambia.** Los modelos Eloquent usan las tablas existentes (`usuarios`, `cursos`, `materiales`, `fragmentos`, `consultas`, etc.).
-- La sesión y la caché se guardan en archivos (`SESSION_DRIVER=file`, `CACHE_STORE=file`). Si se dejan en `database`, Laravel pediría tablas que no están en el script.
-- La contraseña de la base va solo en `.env`, que Laravel ya excluye de Git. Reemplaza al antiguo `database/config.local.php`.
-- Si la hora aparece desfasada, en `config/app.php` poner `'timezone' => 'America/Lima'`.
 
 ## Estructura
 
