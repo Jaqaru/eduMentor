@@ -31,7 +31,21 @@ Grupo 03, Aplicaciones Distribuidas I (UNS). Este paquete solo trae los archivos
    ```bash
    php artisan serve
    ```
-   Abrir http://localhost:8000. Los usuarios y contraseñas son los mismos de la versión anterior.
+   Abrir http://localhost:8000 e ingresar con uno de los usuarios de prueba.
+
+## Usuarios de prueba
+
+Cuentas de demostración incluidas en `database/edumentor.sql` (datos ficticios):
+
+| Rol | Correo | Contraseña |
+|-----|--------|------------|
+| Docente | `docente@uns.edu.pe` | `docente123` |
+| Estudiante | `estudiante@uns.edu.pe` | `estudiante123` |
+| Administrador | `admin@uns.edu.pe` | `admin123` |
+
+- El script trae más cuentas con las mismas contraseñas por rol: `docente2@` a `docente5@uns.edu.pe` y `estudiante2@` a `estudiante10@uns.edu.pe`.
+- El estudiante solo ve los cursos que el docente le asignó. Para probar el asistente, ingresar como `estudiante@uns.edu.pe`, que ya tiene cursos asignados.
+- Son contraseñas de demostración: en un uso real deben cambiarse desde el módulo **Usuarios** del administrador.
 
 ## Puntos importantes
 
