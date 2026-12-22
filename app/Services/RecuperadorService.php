@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\DB;
  *    porque FULLTEXT ignora palabras de menos de 3 caracteres.
  * 3. Reordenamiento: puntaje FULLTEXT + palabras clave + números + frases
  *    "palabra número". Se devuelven los $limite mejores.
+ * 4. Ampliación con el fragmento siguiente del mismo documento, para que no
+ *    se pierda la continuación de un tema que quedó cortado entre fragmentos.
  *
  * Solo considera materiales activos del curso consultado.
  */
@@ -107,6 +109,7 @@ class RecuperadorService
             if ($puntaje > 0) {
                 $resultado[] = [
                     'fragmento_id' => (int) $fila->fragmento_id,
+                    'material_id'  => (int) $fila->material_id,
                     'puntaje'      => round(min($puntaje, 9999), 2),
                     'documento'    => $fila->titulo,
                     'unidad'       => $fila->unidad,
@@ -118,7 +121,37 @@ class RecuperadorService
 
         usort($resultado, fn ($a, $b) => $b['puntaje'] <=> $a['puntaje']);
 
-        return array_slice($resultado, 0, $limite);
+        return $this->ampliarConSiguiente(array_slice($resultado, 0, $limite));
+    }
+
+    /**
+     * Agrega a cada fragmento el texto del fragmento que le sigue en el mismo
+     * documento (por ejemplo, el título "GRUPO 03" al final de uno y su
+     * descripción al inicio del siguiente). Si el siguiente ya está entre los
+     * resultados, no se duplica.
+     */
+    private function ampliarConSiguiente(array $resultado): array
+    {
+        $ids = array_column($resultado, 'fragmento_id');
+
+        foreach ($resultado as &$r) {
+            if ($r['pagina'] === null) {
+                continue;
+            }
+            $siguiente = DB::table('fragmentos')
+                ->where('material_id', $r['material_id'])
+                ->where('pagina', '>', $r['pagina'])
+                ->orderBy('pagina')
+                ->first(['id', 'pagina', 'texto']);
+
+            if ($siguiente && !in_array((int) $siguiente->id, $ids, true)) {
+                $r['texto'] = rtrim($r['texto']) . "\n" . ltrim($siguiente->texto);
+                $r['pagina'] = $r['pagina'] . '-' . $siguiente->pagina;
+            }
+        }
+        unset($r);
+
+        return $resultado;
     }
 
     private function base(int $cursoId)
@@ -127,6 +160,6 @@ class RecuperadorService
             ->join('materiales as m', 'm.id', '=', 'f.material_id')
             ->where('m.curso_id', $cursoId)
             ->whereNull('m.eliminado_en')
-            ->select('f.id as fragmento_id', 'f.pagina', 'f.texto', 'm.titulo', 'm.unidad');
+            ->select('f.id as fragmento_id', 'f.material_id', 'f.pagina', 'f.texto', 'm.titulo', 'm.unidad');
     }
 }
