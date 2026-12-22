@@ -11,8 +11,8 @@ return [
     'modelo'      => env('GEMINI_MODEL', 'gemini-3.1-flash-lite'),
     'url'         => 'https://generativelanguage.googleapis.com/v1beta/models',
 
-    // Google recomienda dejar la temperatura en 1.0 para la familia Gemini 3
-    'temperatura' => (float) env('GEMINI_TEMPERATURA', 1.0),
+    // Google recomienda dejar la temperatura en 0.2 para la familia Gemini 3
+    'temperatura' => (float) env('GEMINI_TEMPERATURA', 0.2),
     'max_tokens'  => (int) env('GEMINI_MAX_TOKENS', 2048),
     'timeout'     => (int) env('GEMINI_TIMEOUT', 25),
 
