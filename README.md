@@ -37,16 +37,36 @@ Grupo 03, Aplicaciones Distribuidas I (UNS). Este paquete solo trae los archivos
 
 Cuentas de demostración incluidas en `database/edumentor.sql` (datos ficticios):
 
-| Rol | Correo | Contraseña |
-|-----|--------|------------|
-| Docente | `docente@uns.edu.pe` | `docente123` |
-| Estudiante | `estudiante@uns.edu.pe` | `estudiante123` |
-| Administrador | `admin@uns.edu.pe` | `admin123` |
+| Rol | Nombre | Correo | Contraseña | Cursos |
+|---|---|---|---|---|
+| Administrador | Administrador EduMentor | `admin@uns.edu.pe` | `admin123` | — |
+| Docente | Mirko Manrique Ronceros | `docente@uns.edu.pe` | `docente123` | Aplicaciones Distribuidas I |
+| Docente | Rosa Paredes Vega | `docente2@uns.edu.pe` | `docente123` | Base de Datos II, Ingeniería de Software |
+| Docente | Fernando Salinas Huamán | `docente3@uns.edu.pe` | `docente123` | Comunicación de Datos |
+| Docente | Patricia Vásquez León | `docente4@uns.edu.pe` | `docente123` | Sistemas de Información II |
+| Docente | Martín Ruiz Castañeda | `docente5@uns.edu.pe` | `docente123` | Arquitectura de Software |
+| Estudiante | Ana Torres Salazar | `estudiante@uns.edu.pe` | `estudiante123` | Aplicaciones Distribuidas I, Base de Datos II |
+| Estudiante | Luis Castillo Reyes | `estudiante2@uns.edu.pe` | `estudiante123` | Ingeniería de Software |
+| Estudiante | María Fernanda Quispe Rojas | `estudiante3@uns.edu.pe` | `estudiante123` | Aplicaciones Distribuidas I, Base de Datos II, Sistemas de Información II |
+| Estudiante | José Antonio Gutiérrez Silva | `estudiante4@uns.edu.pe` | `estudiante123` | Aplicaciones Distribuidas I, Ingeniería de Software, Sistemas de Información II |
+| Estudiante | Lucía Rodríguez Chávez | `estudiante5@uns.edu.pe` | `estudiante123` | Aplicaciones Distribuidas I, Base de Datos II, Arquitectura de Software |
+| Estudiante | Diego Alonso Flores Medina | `estudiante6@uns.edu.pe` | `estudiante123` | Aplicaciones Distribuidas I, Ingeniería de Software, Arquitectura de Software |
+| Estudiante | Valeria Sánchez Cruz | `estudiante7@uns.edu.pe` | `estudiante123` | Aplicaciones Distribuidas I, Comunicación de Datos, Arquitectura de Software |
+| Estudiante | Kevin Ramírez Espinoza | `estudiante8@uns.edu.pe` | `estudiante123` | Aplicaciones Distribuidas I, Comunicación de Datos, Arquitectura de Software |
+| Estudiante | Camila Herrera Polo | `estudiante9@uns.edu.pe` | `estudiante123` | Base de Datos II, Comunicación de Datos, Arquitectura de Software |
+| Estudiante | Bruno Vargas Delgado | `estudiante10@uns.edu.pe` | `estudiante123` | Base de Datos II, Ingeniería de Software, Sistemas de Información II |
 
-- El script trae más cuentas con las mismas contraseñas por rol: `docente2@` a `docente5@uns.edu.pe` y `estudiante2@` a `estudiante10@uns.edu.pe`.
+*(Son cuentas de demostración. Salvo la del docente del curso, los nombres son ficticios.)*
+
 - El estudiante solo ve los cursos que el docente le asignó. Para probar el asistente, ingresar como `estudiante@uns.edu.pe`, que ya tiene cursos asignados.
 - Son contraseñas de demostración: en un uso real deben cambiarse desde el módulo **Usuarios** del administrador.
 
+## Puntos importantes
+
+- **La base de datos no cambia.** Los modelos Eloquent usan las tablas existentes (`usuarios`, `cursos`, `materiales`, `fragmentos`, `consultas`, etc.).
+- La sesión y la caché se guardan en archivos (`SESSION_DRIVER=file`, `CACHE_STORE=file`). Si se dejan en `database`, Laravel pediría tablas que no están en el script.
+- La contraseña de la base va solo en `.env`, que Laravel ya excluye de Git. Reemplaza al antiguo `database/config.local.php`.
+- Si la hora aparece desfasada, en `config/app.php` poner `'timezone' => 'America/Lima'`.
 
 ## Estructura
 
