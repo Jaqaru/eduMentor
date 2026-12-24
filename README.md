@@ -2,9 +2,11 @@
 
 Grupo 03, Aplicaciones Distribuidas I (UNS). Este paquete solo trae los archivos propios del proyecto. El esqueleto de Laravel y `vendor/` se instalan con Composer.
 
+**Sistema desplegado:** https://aplicacionesdistribuidas.solucionesinformaticas.pe/ad1/Grupo03_EduMentor/UNIDAD_III/02_Codigo_Fuente/
+
 ## Requisitos
 
-- PHP 8.2 o superior (con pdo_mysql, mbstring, openssl, fileinfo)
+- PHP 8.4 o superior, con pdo_mysql, mbstring, openssl y fileinfo (las dependencias de `vendor/` exigen PHP 8.4)
 - Composer 2
 - MySQL o MariaDB (XAMPP sirve)
 
